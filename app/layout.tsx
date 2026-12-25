@@ -1,36 +1,29 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { Funnel_Display, Geist, Mr_Dafoe } from 'next/font/google'
+import { SITE_NAME, SITE_URL } from '@/lib/site'
 import './globals.css'
+import './studio.css'
+
+const display = Funnel_Display({ subsets: ['latin', 'latin-ext'], variable: '--font-funnel' })
+const text = Geist({ subsets: ['latin', 'latin-ext'], variable: '--font-geist' })
+/** Only for the name signed in the footer. */
+const pen = Mr_Dafoe({ subsets: ['latin'], weight: '400', variable: '--font-pen', preload: false })
 
 export const metadata: Metadata = {
-  title: 'Signature Studio — Email signatures, made simple',
+  // Each page says the rest for itself, with pageMeta.
+  metadataBase: SITE_URL,
+  title: SITE_NAME,
   description: 'Create a polished, email-safe signature in minutes. Customize, preview, and copy.',
   generator: 'v0.app',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: '/icon.svg',
   },
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#0b1030',
 }
 
 export default function RootLayout({
@@ -39,7 +32,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html lang="en" className={`${display.variable} ${text.variable} ${pen.variable}`} data-scroll-behavior="smooth">
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

@@ -1,0 +1,78 @@
+/** Finding a design: by style, by colour, by word. */
+import type { Group, TemplateManifest } from './types'
+
+/** What each kind of design is called on screen. */
+export const STYLE_NAMES: Record<Group, string> = {
+  Showcase: 'Showcase', Colour: 'Bold colour', Banner: 'Banners', Portrait: 'Photo first', Type: 'Lettering',
+  Elegant: 'Elegant', Objects: 'Objects', Screen: 'Tech', Simple: 'Simple',
+}
+
+export const HUES = [
+  { id: 'red', name: 'Red', color: '#d7333f' },
+  { id: 'orange', name: 'Orange', color: '#f0762b' },
+  { id: 'yellow', name: 'Yellow and gold', color: '#e3b02c' },
+  { id: 'green', name: 'Green', color: '#2f9e63' },
+  { id: 'teal', name: 'Teal', color: '#1f9fa3' },
+  { id: 'blue', name: 'Blue', color: '#2f6fe0' },
+  { id: 'purple', name: 'Purple', color: '#7c4be0' },
+  { id: 'pink', name: 'Pink', color: '#e0458f' },
+] as const
+export type Hue = (typeof HUES)[number]['id']
+
+export function hueOf(hex: string): Hue {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+  const hi = Math.max(r, g, b), d = hi - Math.min(r, g, b)
+  const h = d === 0 ? 0 : (60 * (hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360
+  if (h < 12 || h >= 346) return 'red'
+  if (h < 34) return 'orange'
+  if (h < 66) return 'yellow'
+  if (h < 168) return 'green'
+  if (h < 196) return 'teal'
+  if (h < 244) return 'blue'
+  if (h < 292) return 'purple'
+  return 'pink'
+}
+
+/** The colours a design is known by: its accent, and in the most colourful kinds its second block of colour. */
+export const huesOf = ({ colors, group }: TemplateManifest): Hue[] => {
+  const main = hueOf(colors.accent)
+  const second = colors.second && (group === 'Showcase' || group === 'Colour') && !isGrey(colors.second) ? hueOf(colors.second) : main
+  return second === main ? [main] : [main, second]
+}
+
+/** Other words people may use for what the moving picture shows. */
+const THEMES: Record<string, string> = {
+  night: 'stars space moon', sunset: 'beach summer evening', sea: 'ocean beach travel', boat: 'ocean sailing travel', waves: 'ocean', mountains: 'nature outdoors hiking travel', city: 'skyline building property',
+  petals: 'flowers nature spring', bloom: 'flowers nature', garden: 'flowers plants nature', snow: 'winter christmas', confetti: 'party celebration', fireworks: 'party celebration', hearts: 'love wedding',
+  equalizer: 'music audio podcast', voice: 'music audio podcast', vinyl: 'music record', reels: 'music cassette', pulse: 'health medical fitness', helix: 'science medical', orbit: 'science space', radar: 'technology',
+  flight: 'travel plane', train: 'travel', road: 'car travel driving', route: 'travel map', chart: 'finance money business', network: 'technology', rocket: 'startup space', invader: 'gaming retro', game: 'gaming retro',
+  code: 'developer programming', cursor: 'developer programming', typing: 'writing', coffee: 'cafe food', candle: 'warm', books: 'reading education library', chalk: 'school teacher education', blueprint: 'architect engineering',
+  lens: 'camera photography', film: 'movie cinema video', crown: 'luxury royal', gold: 'luxury', deco: 'luxury vintage', stamp: 'mail post', sign: 'handwriting', scan: 'shopping', megaphone: 'news marketing', keys: 'computer', cards: 'games',
+}
+
+const isGrey = (hex: string) => {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+  return Math.max(...c) - Math.min(...c) < 28
+}
+
+const SEARCHABLE = new WeakMap<TemplateManifest, string[]>()
+const split = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+const wordsOf = (t: TemplateManifest) => {
+  let words = SEARCHABLE.get(t)
+  if (!words) SEARCHABLE.set(t, words = split([t.name, t.name.replace(/\W/g, ''), t.description, t.group, STYLE_NAMES[t.group], t.art?.scene, THEMES[t.art?.scene ?? ''],
+    ...huesOf(t).map(h => HUES.find(x => x.id === h)!.name)].join(' ')))
+  return words
+}
+
+/** The designs where every word typed begins a word in the name, description, artwork, style or colour. Closest first. */
+export function search(list: readonly TemplateManifest[], query: string): readonly TemplateManifest[] {
+  const typed = split(query)
+  if (!typed.length) return list
+  const rank = (t: TemplateManifest) => {
+    const words = wordsOf(t)
+    if (!typed.every(q => words.some(w => w.startsWith(q)))) return -1
+    if (typed.every(q => split(t.name).some(w => w.startsWith(q)))) return 0
+    return typed.every(q => words.includes(q)) ? 1 : 2
+  }
+  return list.map(t => ({ t, r: rank(t) })).filter(x => x.r >= 0).sort((a, b) => a.r - b.r).map(x => x.t)
+}

@@ -1,157 +1,145 @@
 'use client'
 
-import { ArrowRight, ChevronRight, Clipboard, Image as ImageIcon, LayoutTemplate, Palette, ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { InstallGuide } from '@/components/editor/export-panel'
+import { Lands, PenLine, Recolour, SiteFooter, Versus, Words } from '@/components/landing-sections'
+import { DesignGallery } from '@/components/editor/design-gallery'
+import { SignatureView } from '@/components/editor/signature-view'
+import { newDoc, withSample } from '@/lib/signature/doc'
+import { TEMPLATES } from '@/lib/signature/registry'
+import { LOCAL_ICONS, renderSignature } from '@/lib/signature/render'
+import type { SignatureDoc } from '@/lib/signature/types'
+import { useStill } from './editor/use-still'
+import { keepName, startWith } from '@/lib/signature/store'
 
 export function Brand({ onClick }: { onClick?: () => void }) {
   return (
-    <button onClick={onClick} className="brand">
-      <span className="brand-mark"><span /></span>
+    <button type="button" onClick={onClick} className="brand">
+      <span className="brand-mark"><svg viewBox="0 0 28 28" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18.5c4.5-1 9.5-6 9-9-.4-2.300-3.600-1.200-3.700 3-.1 4 1.700 6.500 3.900 6.200 2-.3 2.600-3.200 3.600-3.200s.7 2.200 3.200 2" /></svg></span>
       <span>signature<span className="brand-accent">studio</span></span>
     </button>
   )
 }
 
-export function Landing({ onStart }: { onStart: () => void }) {
-  const router = useRouter()
-  return (
-    <div className="landing">
-      <header className="landing-nav">
-        <Brand onClick={() => router.push('/')} />
-        <nav className="landing-links">
-          <a href="#how">How it works</a>
-          <a href="#why">Why Signature Studio</a>
-        </nav>
-        <button className="button dark compact" onClick={onStart}>
-          Create signature <ArrowRight />
-        </button>
-      </header>
-      <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="pill">
-              <span /> Free to use · No account needed
-            </div>
-            <h1>A better email signature.<br /><span>It starts here.</span></h1>
-            <p>
-              Choose a design, add your details, and copy a signature that looks
-              like you—ready to paste into Gmail, Outlook, or Apple Mail.
-            </p>
-            <button className="button dark hero-button" onClick={onStart}>
-              Create your signature <ArrowRight />
-            </button>
-            <div className="hero-note">
-              <ShieldCheck /> Your details stay private in your browser.
-            </div>
-          </div>
-          <div className="hero-visual">
-            <div className="mock-window">
-              <div className="mock-bar">
-                <span className="dot dot-red" />
-                <span className="dot dot-yellow" />
-                <span className="dot dot-green" />
-                <span className="mock-context">New message</span>
-              </div>
-              <div className="mock-body">
-                <div className="mock-field">
-                  <label>To</label>
-                  <span className="mock-line w-90" />
-                </div>
-                <div className="mock-field">
-                  <label>Subject</label>
-                  <span className="mock-line w-70" />
-                </div>
-                <div className="mock-signature-block">
-                  <div className="mock-signature">
-                    <div className="mock-sig-avatar">
-                      <ImageIcon className="mock-avatar-icon" />
-                    </div>
-                    <div className="mock-sig-text">
-                      <b className="mock-sig-name">Alex Morgan</b>
-                      <span className="mock-sig-role">Product Designer · Northstar</span>
-                      <div className="mock-sig-contact">
-                        <span>alex@northstar.co</span>
-                        <span>·</span>
-                        <span>+1 (555) 014-2280</span>
-                        <span>·</span>
-                        <span>Chicago, IL</span>
-                      </div>
-                      <div className="mock-sig-social">
-                        <a href="#">linkedin.com/in/alexmorgan</a>
-                        <span>·</span>
-                        <a href="#">github.com/alexmorgan</a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="how" id="how">
-          <div>
-            <span className="eyebrow">How it works</span>
-            <h2>Three steps to a signature that works.</h2>
-          </div>
-          <div className="steps">
-            <Step
-              number="01"
-              label="Choose a design"
-              description="Start with a layout built for the way you work—from compact and classic to photo-led profiles."
-              visual={
-                <div className="step-visual-inner">
-                  <LayoutTemplate className="step-icon" />
-                  <span className="step-visual-label">12 templates</span>
-                </div>
-              }
-            />
-            <Step
-              number="02"
-              label="Add your details"
-              description="Personalize your name, role, contact information, links, and photo."
-              visual={
-                <div className="step-visual-inner">
-                  <Palette className="step-icon" />
-                  <span className="step-visual-label">Your signature</span>
-                </div>
-              }
-            />
-            <Step
-              number="03"
-              label="Copy and use it"
-              description="Copy the finished signature and paste it into your email client."
-              visual={
-                <div className="step-visual-inner">
-                  <Clipboard className="step-icon" />
-                  <span className="step-visual-label">Ready to paste</span>
-                </div>
-              }
-            />
-          </div>
-        </section>
-
-
-        <section className="landing-cta">
-          <div className="cta-card">
-            <h2>Ready to create yours?</h2>
-            <button className="button dark hero-button" onClick={onStart}>
-              Create your signature <ArrowRight />
-            </button>
-          </div>
-        </section>
-      </main>
-    </div>
-  )
+/** The top menu. It stays in view: clear over the blue opening, solid once the page has moved. */
+export function SiteNav({ children }: { children: ReactNode }) {
+  const [moved, setMoved] = useState(false)
+  useEffect(() => {
+    const look = () => setMoved(window.scrollY > 16)
+    look()
+    window.addEventListener('scroll', look, { passive: true })
+    return () => window.removeEventListener('scroll', look)
+  }, [])
+  return <header className={`site-nav ${moved ? 'moved' : ''}`}><div className="landing-nav">{children}</div></header>
 }
 
-function Step({ number, label, description, visual }: { number: string; label: string; description: string; visual: React.ReactNode }) {
+/** The sample signature, with the visitor's name on it once they have typed one. */
+export function withName(blank: SignatureDoc, name: string): SignatureDoc {
+  const base = withSample(blank)
+  const typed = name.trim()
+  return typed ? { ...base, sections: base.sections.map(s => (s.type === 'identity' ? { ...s, content: { ...s.content, name: typed } } : s)) } : base
+}
+
+/** The designs the hero message goes through. */
+const SHOWN = ['bento', 'diagonal', 'spectrum', 'boarding-pass', 'archway']
+const PICKS = ['bento', 'archway', 'aurora', 'diagonal', 'orbit', 'lava', 'leaf', 'spectrum', 'crescent', 'boarding-pass', 'polaroid', 'terminal']
+
+export function Landing() {
+  const router = useRouter()
+  const [name, setName] = useState('')
+  const [at, setAt] = useState(0)
+  const [paused, setPaused] = useState(false)
+  /** The first signature waits for the message above it. */
+  const [turned, setTurned] = useState(false)
+
+  // Typed before the page was ready.
+  useEffect(() => { const early = (document.getElementById('your-name') as HTMLInputElement | null)?.value; if (early) setName(early) }, [])
+
+  const start = (template?: string) => {
+    startWith(name, template)
+    router.push('/builder')
+  }
+
+  // Someone looking closely, typing, or asking for less motion is not hurried along.
+  useEffect(() => {
+    if (paused || name || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => { setAt(n => (n + 1) % SHOWN.length); setTurned(true) }, 3200)
+    return () => clearInterval(t)
+  }, [paused, name])
+
+  const [blank] = useState(() => newDoc())
+  const doc = useMemo(() => withName(blank, name), [name, blank])
+  const wide = TEMPLATES.find(t => t.id === SHOWN[at])!.wide
+  const still = useStill()
+  const shown = useMemo(() => renderSignature({ ...doc, template: SHOWN[at] }, { icons: LOCAL_ICONS, bare: true, still }), [doc, at, still])
+
   return (
-    <div className="step">
-      <div className="step-number">{number}</div>
-      <div className="step-visual">{visual}</div>
-      <h3>{label}</h3>
-      <p>{description}</p>
+    <div className="landing">
+      <SiteNav>
+        <Brand onClick={() => router.push('/')} />
+        <nav className="landing-links" aria-label="Page">
+          <Link href="/designs" className="nav-always" onClick={() => keepName(name)}>Designs</Link>
+          <a href="#install">How to add it</a>
+        </nav>
+        <button type="button" className="button light compact" onClick={() => start()}><span className="wide-only">Open the studio</span><span className="phone-only">Studio</span></button>
+      </SiteNav>
+      <main>
+        <div className="stage-blue">
+        <PenLine />
+        <section className="hero">
+          <div className="hero-copy">
+            <h1><Words text="A better email signature." /> <span className="turn"><Words text="It starts with your name." from={4} /></span></h1>
+            <p>Type it here and watch it take shape. Then pick a design, add your details, and paste it into Gmail, Outlook or Apple Mail.</p>
+            <form className="hero-form" onSubmit={e => { e.preventDefault(); start(SHOWN[at]) }}>
+              <label htmlFor="your-name" className="sr-only">Your name</label>
+              <input id="your-name" value={name} maxLength={80} onChange={e => setName(e.target.value)} placeholder="Your name" autoComplete="name" />
+              <button type="submit" className="button dark">Make it mine <ArrowRight /></button>
+            </form>
+            <div className="hero-note"><ShieldCheck /> Free, no account needed. Your details stay in your browser unless you log in.</div>
+          </div>
+          <div className="hero-visual" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+            <div className="mock-window">
+              <div className="mock-bar">
+                <span className="dot dot-red" /><span className="dot dot-yellow" /><span className="dot dot-green" />
+                <span className="mock-context">New message</span>
+              </div>
+              <div className="mock-letter">
+                <p>Hi Sam,</p>
+                <p>Lovely to meet you today. I will send the first draft on Thursday.</p>
+                <div key={SHOWN[at]} className={`mock-live ${turned ? '' : 'first'}`}><SignatureView html={shown} align="left" wrap={wide ?? 520} fixed={!!wide} /></div>
+              </div>
+            </div>
+            <div className={`design-lines ${paused || name || still ? 'held' : ''}`} role="group" aria-label="Design shown">
+              {SHOWN.map((id, i) => <button key={id} type="button" aria-label={TEMPLATES.find(t => t.id === id)!.name} aria-pressed={i === at} onClick={() => { setAt(i); setTurned(true); setPaused(true) }}><i /></button>)}
+            </div>
+          </div>
+        </section>
+        </div>
+
+        <Versus doc={doc} onPick={start} />
+        <Recolour doc={doc} />
+
+        <section className="wall" id="designs">
+          <h2>{TEMPLATES.length} designs, from quiet to loud.</h2>
+          <p>Pick one to start with. You can change it at any time and keep what you wrote.</p>
+          <div className="wall-grid"><DesignGallery doc={doc} onPick={start} wrap={330} max={0.95} first={PICKS} /></div>
+          <div className="wall-more"><Link href="/designs" className="button primary" onClick={() => keepName(name)}>View more designs <ArrowRight /></Link></div>
+        </section>
+
+        <Lands doc={doc} />
+
+        <section className="how" id="install">
+          <div>
+            <h2>Copy once, paste once.</h2>
+            <p>The studio puts the finished signature on your clipboard. These are the steps in your mail app.</p>
+          </div>
+          <InstallGuide />
+        </section>
+      </main>
+      <SiteFooter onStart={() => start()} />
     </div>
   )
 }
