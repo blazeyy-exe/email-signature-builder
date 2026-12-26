@@ -440,8 +440,13 @@ h3.card-kicker { font-family: var(--font-display); font-size: 14px; letter-spaci
 /* A signature arrives left to right, the way it is written. */
 @keyframes unroll { from { clip-path: inset(-5% 100% -5% 0); } to { clip-path: inset(-5% 0 -5% 0); } }
 
-.site-nav .landing-links a { color: #e3eaff; font-size: 14px; }
-.site-nav .landing-links a:hover { color: #fff; }
+.site-nav .landing-links { gap: 4px; margin-right: 18px; }
+.site-nav .landing-links a { position: relative; padding: 10px 12px; color: #e3eaff; font-size: 14px; white-space: nowrap; }
+.site-nav .landing-links a:is(:hover, [aria-current]) { color: #fff; }
+.site-nav .landing-links [aria-current]::after { content: ""; position: absolute; inset: auto 12px 5px; height: 2px; border-radius: 2px; background: var(--highlight); }
+.site-nav .brand { min-height: 44px; text-decoration: none; }
+.nav-toggle { display: none; }
+.phone-only { display: none; }
 :is(.stage-blue, .site-nav) :focus-visible { outline-color: var(--highlight); }
 .landing { --nav-h: 66px; }
 html:has(.landing) { scroll-padding-top: 66px; }
@@ -449,12 +454,12 @@ html:has(.landing) { scroll-padding-top: 66px; }
 .site-nav.moved { background: var(--frame); box-shadow: 0 1px 0 var(--frame-line), 0 14px 30px -18px #050a2e99; }
 .site-nav .landing-nav { height: 100%; }
 .site-nav .brand-mark { transition: background-color .25s, transform .4s var(--ease); }
-.site-nav .button { transition: background-color .25s, color .25s; }
+/* Both colours at once: on a busy page a fade can leave dark words on blue. */
+.site-nav .button { transition: transform .2s var(--ease); }
 .site-nav.moved .button { background: var(--accent); color: #fff; }
 .site-nav.moved .button:hover { background: #3a62ff; }
 .landing .stage-blue { padding-top: var(--nav-h); }
 .landing-nav .button { flex: none; white-space: nowrap; }
-.phone-only { display: none; }
 .button.light { background: #fff; color: var(--ink); }
 .stage-blue .hero-copy > p { color: #e3eaff; }
 .stage-blue .hero-note { color: #e3eaff; font-size: 13px; }
@@ -697,10 +702,14 @@ html:has(.landing) { scroll-padding-top: 66px; }
   .lands-grid { grid-template-columns: minmax(0, 1fr); }
   .land { padding: 22px; }
   .phone-only { display: inline; }
-  /* The top menu keeps only its way to the designs. */
-  .landing-links:has(.nav-always) { display: flex; margin-right: 16px; }
-  .landing-links a:not(.nav-always) { display: none; }
-  .landing-links .nav-always { padding: 10px 0; }
+  /* The links hang under the bar when the menu is opened. */
+  .site-nav .landing-links { position: absolute; inset: 100% 0 auto; margin: 0; padding: 6px 20px 18px; border-top: 1px solid var(--frame-line); background: var(--frame); box-shadow: 0 24px 40px -18px #050a2e99; }
+  .site-nav .landing-links.open { display: grid; animation: panel-in .18s var(--ease); }
+  .site-nav .landing-links a { padding: 14px 0; font: 600 21px/1.2 var(--font-display); letter-spacing: -.015em; }
+  .site-nav .landing-links [aria-current]::after { inset: auto auto 9px 0; width: 28px; }
+  .site-nav .landing-nav > .button { margin-left: auto; min-height: 40px; }
+  .nav-toggle { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -10px 0 6px; padding: 0; border: 0; border-radius: 12px; background: none; color: #fff; }
+  .nav-toggle svg { width: 24px; height: 24px; }
   .wall { padding: 48px 20px 60px; }
   .wall.all { padding-top: 8px; }
   .hero.designs-hero { gap: 26px; padding: 26px 20px 40px; }
@@ -917,3 +926,30 @@ html:has(.landing) { scroll-padding-top: 66px; }
 .click-total { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 0; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .click-total b { font-size: 18px; color: var(--ink); }
 @media (max-width: 760px) { .format-bar :is(button, label) { width: 36px; height: 36px; } }
+
+/* =========================================================
+   Signatures made to order: the section on the home page. The page itself is in custom/custom.css
+   ========================================================= */
+.offer { background: var(--accent); color: #fff; }
+.offer :focus-visible { outline-color: var(--highlight); }
+.offer-inner { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: center; max-width: 1200px; margin: auto; padding: 96px 34px; }
+.offer h2 { margin: 0 0 14px; font-size: clamp(32px, 4.4vw, 54px); font-weight: 700; line-height: 1.04; letter-spacing: -.03em; }
+.offer-copy p { max-width: 42ch; margin: 0 0 26px; color: #e3eaff; font-size: 16.5px; line-height: 1.6; }
+.offer-copy .button { height: 54px; padding: 0 24px; border-radius: 14px; font-size: 15px; text-decoration: none; }
+.offer-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid #ffffff59; }
+.offer-list li { border-bottom: 1px solid #ffffff59; }
+.offer-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; gap: 22px; align-items: center; padding: 24px 0; color: #fff; text-decoration: none; }
+.offer-list b { display: block; margin-bottom: 3px; font: 600 23px/1.25 var(--font-display); letter-spacing: -.02em; }
+.offer-list span > span { display: block; max-width: 44ch; color: #e3eaff; font-size: 15px; line-height: 1.5; }
+.offer-list strong { color: var(--highlight); font: 700 34px/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.offer-list svg { width: 18px; height: 18px; transition: translate .2s var(--ease); }
+.offer-list a:hover svg { translate: 5px; }
+.offer + .lands { padding-top: 88px; }
+.ask-instead { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.ask-instead a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .offer-inner { grid-template-columns: minmax(0, 1fr); gap: 34px; padding: 64px 20px; }
+  .offer-list a { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+  .offer-list a > svg { display: none; }
+  .offer + .lands { padding-top: 56px; }
+}

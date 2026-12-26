@@ -37,11 +37,11 @@ function useSeen<T extends Element>(share: number) {
 const wideOf = (id: string) => TEMPLATES.find(t => t.id === id)?.wide
 
 /** `phone` lays it out at a phone's width, where the columns of a wide design stack. */
-function Drawn({ doc, template, max = 1, phone }: { doc: SignatureDoc; template: string; max?: number; phone?: boolean }) {
+export function Drawn({ doc, template, max = 1, phone, centred = phone }: { doc: SignatureDoc; template: string; max?: number; phone?: boolean; centred?: boolean }) {
   const still = useStill()
   const html = useMemo(() => renderSignature(withSample({ ...doc, template }), { icons: LOCAL_ICONS, bare: true, still }), [doc, template, still])
   const wide = wideOf(template)
-  return <SignatureView html={html} align={phone ? undefined : 'left'} wrap={phone ? 330 : wide ?? 520} fixed={phone || !!wide} max={max} />
+  return <SignatureView html={html} align={centred ? 'center' : 'left'} wrap={phone ? 330 : wide ?? 520} fixed={phone || !!wide} max={max} />
 }
 
 /** Which design each section shows. */
@@ -261,6 +261,7 @@ export function SiteFooter({ onStart }: { onStart: () => void }) {
             <p>Free, with no account needed. What you type stays in your browser unless you log in.</p>
             <nav aria-label="Footer">
               <Link href="/designs">Designs</Link>
+              <Link href="/custom">Made for you</Link>
               <Link href="/#install">How to add it</Link>
               <Link href="/builder">Open the studio</Link>
               <Link href="/privacy">Privacy</Link>

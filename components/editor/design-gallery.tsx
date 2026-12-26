@@ -1,6 +1,7 @@
 'use client'
 /** Every design, drawn with the same signature, with a bar to find one by word, style or colour. */
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { ArrowRight, Check, Search, Shuffle, X } from 'lucide-react'
 import { HUES, huesOf, search, STYLE_NAMES, type Hue } from '@/lib/signature/browse'
 import { withSample } from '@/lib/signature/doc'
@@ -81,16 +82,18 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
   const active = !!filter.query.trim() || !!hue || style !== start.style
 
   // New results are read from the top, not from wherever the last list was left.
-  const seen = useRef(shown)
+  // A page that only fits its own picks to the screen has not asked for anything new.
+  const seen = useRef({ shown, first })
   useEffect(() => {
-    if (seen.current === shown) return
-    seen.current = shown
+    const old = seen.current
+    seen.current = { shown, first }
+    if (old.shown === shown || old.first !== first) return
     const top = grid.current!.getBoundingClientRect().top - bar.current!.getBoundingClientRect().bottom
     // The studio's panel scrolls by itself, except on a phone.
     const panel = grid.current!.closest('.editor')
     const scroller = panel && getComputedStyle(panel).overflowY === 'auto' ? panel : window
     if (top < 0) scroller.scrollBy({ top: top - 44, behavior: 'instant' })
-  }, [shown])
+  }, [shown, first])
 
   // After a surprise, the design it chose comes into view.
   useEffect(() => {
@@ -150,6 +153,7 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
           <strong>No design matches that.</strong>
           <p>Try a shorter word, or another style or colour.</p>
           <button type="button" className="button outline" onClick={clear}>Show all designs</button>
+          <p className="ask-instead">Or <Link href="/custom" target={selected ? '_blank' : undefined}>have one made for you</Link>.</p>
         </div>
       )}
     </>

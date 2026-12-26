@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Brand, SiteNav } from '@/components/landing'
+import { SiteNav } from '@/components/landing'
 import { SiteFooter } from '@/components/landing-sections'
 
 export function Paper({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
@@ -11,11 +11,7 @@ export function Paper({ title, lead, children }: { title: string; lead: string; 
   const start = () => router.push('/builder')
   return (
     <div className="landing">
-      <SiteNav>
-        <Brand onClick={() => router.push('/')} />
-        <nav className="landing-links" aria-label="Page"><Link href="/">Home</Link><Link href="/designs">Designs</Link></nav>
-        <button type="button" className="button light compact" onClick={start}>Open the studio</button>
-      </SiteNav>
+      <SiteNav onStart={start} />
       <main>
         <div className="stage-blue">
           <section className="hero designs-hero"><div className="hero-copy"><h1>{title}</h1><p>{lead}</p></div></section>

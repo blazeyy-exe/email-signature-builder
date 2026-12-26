@@ -3,7 +3,7 @@ import { Paper } from '@/components/paper'
 
 export function Privacy({ contact }: { contact?: string }) {
   return (
-    <Paper title="What we keep, and where." lead="The short version: nothing, unless you upload a picture or log in.">
+    <Paper title="What we keep, and where." lead="The short version: nothing, unless you upload a picture, log in or ask for a custom signature.">
       <h2>Without an account</h2>
       <p>Everything you type stays in your browser, on your device. It is not sent to us. Clearing your browser&rsquo;s storage deletes it.</p>
       <h2>If you upload a picture or banner</h2>
@@ -19,6 +19,8 @@ export function Privacy({ contact }: { contact?: string }) {
         <li>if you count clicks, where each counted link leads and its number of clicks per day.</li>
       </ul>
       <p>We send you login codes by email through an email-sending service. We use your address for nothing else. To stop people guessing codes, we count tries for a short time under a scrambled version of the email and network address.</p>
+      <h2 id="custom">If you ask for a custom signature</h2>
+      <p>What you fill in on the request form, such as your name, email address, company and wishes, is stored with <b>Supabase</b> and sent to us by email through an email-sending service. We use it only to answer you and to do the work. We keep it until you ask us to delete it. To stop misuse of the form, we count requests for a short time under a scrambled version of the email and network address.</p>
       <h2>If you click a link in a signature</h2>
       <p>People can choose to count clicks on the buttons and banner in their signature. Those links pass through this site, which adds one to that day&rsquo;s number and sends you on. We do not record who you are, your network address or your device, and no cookie is set.</p>
       <h2>Cookies and visits</h2>

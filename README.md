@@ -24,6 +24,7 @@ Create email signatures in minutes. Customize, preview, and copy directly into G
 - **Text styling** — Bold, italic, underline, size and colour for each piece of text, and the side it keeps to. Chosen colours are darkened or lightened until they can be read.
 - **Buttons** — Up to two, with presets for booking a call, leaving a review, a CV and payment, each saying which link to paste.
 - **Click counts** — Optional, for buttons and the news banner, for people who are logged in. A counted link goes through `/go/…` on your site. Only a number per day is kept. Needs accounts and `SITE_URL`.
+- **Custom signatures for sale** — A section on the home page and a request form at `/custom`, with three packages. Needs the setup below; without it the form is shown but cannot be sent.
 - **Several signatures** — Keep more than one, with undo and redo.
 - **Email-safe HTML** — Tables and inline styles.
 - **AI crawlers kept out** — `robots.txt` asks known AI crawlers to stay away, and those that name themselves get a refusal instead of a page. Search engines and link previews are not affected. The list is in `lib/ai-crawlers.mjs`. The rules for people are at `/terms`, a draft to have checked before you charge money.
@@ -89,6 +90,19 @@ How it is kept safe: the browser only talks to this site, and login keys stay in
 If you set up accounts before click counts existed, run `supabase/setup.sql` once more; it does no harm to what is there. Counted links sit in emails people have already sent, so they need this site, its address and the Supabase project to stay up. A paused free project breaks them, so use a paid one before you rely on them. Deleting an account ends its links. The numbers are approximate, as some mail security opens links by itself. Anyone with an account can make a link under your address that leads elsewhere, so watch `private.links` for misuse.
 
 Changing the Cloudinary API secret also breaks the picture keys saved in accounts, as described above.
+
+### Requests for custom signatures (optional)
+
+People ask for a signature at `/custom`. Each request is saved in Supabase, emailed to `CONTACT_EMAIL`, and confirmed to whoever sent it. You quote and take payment yourself; the site takes no money.
+
+1. Do steps 1 and 6 under Accounts, so the site has a Supabase project. If you ran `supabase/setup.sql` before, run it once more.
+2. In [Resend](https://resend.com/), verify your domain and create an API key.
+3. Set `RESEND_API_KEY`, `MAIL_FROM` (such as `Signature Studio <hello@example.com>`) and `CONTACT_EMAIL` in `.env.local` and on your host, then deploy again.
+4. Send yourself a request from the page and check that both emails arrive.
+
+To answer one, press Reply on the email: it goes to the customer, and the email holds a reply to start from. All requests are in Supabase under Table Editor, schema `private`, table `requests`, where you can keep the `status` and a `note`. Delete a row there when someone asks you to.
+
+Names, prices and limits are in `lib/custom/request.ts`; the emails are in `lib/custom/mail.ts`. If you change how payment or changes work, also change `components/custom-making.tsx` (the steps), `components/custom.tsx` (the questions) and `components/terms.tsx`. A person can send a few requests an hour, and the site takes 80 a day.
 
 ## How it works
 

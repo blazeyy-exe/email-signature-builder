@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { ArrowRight, Menu, ShieldCheck, X } from 'lucide-react'
+import { CustomOffer } from '@/components/custom-offer'
 import { InstallGuide } from '@/components/editor/export-panel'
 import { Lands, PenLine, Recolour, SiteFooter, Versus, Words } from '@/components/landing-sections'
 import { DesignGallery } from '@/components/editor/design-gallery'
@@ -16,25 +17,54 @@ import type { SignatureDoc } from '@/lib/signature/types'
 import { useStill } from './editor/use-still'
 import { keepName, startWith } from '@/lib/signature/store'
 
+/** The logo. It leads home, unless it is told to do something else first. */
 export function Brand({ onClick }: { onClick?: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="brand">
-      <span className="brand-mark"><svg viewBox="0 0 28 28" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18.5c4.5-1 9.5-6 9-9-.4-2.300-3.600-1.200-3.700 3-.1 4 1.700 6.500 3.900 6.200 2-.3 2.600-3.200 3.600-3.200s.7 2.200 3.200 2" /></svg></span>
-      <span>signature<span className="brand-accent">studio</span></span>
-    </button>
-  )
+  const inside = <>
+    <span className="brand-mark"><svg viewBox="0 0 28 28" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18.5c4.5-1 9.5-6 9-9-.4-2.300-3.600-1.200-3.700 3-.1 4 1.700 6.500 3.900 6.200 2-.3 2.600-3.200 3.600-3.200s.7 2.200 3.200 2" /></svg></span>
+    <span>signature<span className="brand-accent">studio</span></span>
+  </>
+  return onClick ? <button type="button" onClick={onClick} className="brand">{inside}</button> : <Link href="/" className="brand">{inside}</Link>
 }
 
-/** The top menu. It stays in view: clear over the blue opening, solid once the page has moved. */
-export function SiteNav({ children }: { children: ReactNode }) {
+const LINKS = [['/designs', 'Designs'], ['/custom', 'Made for you'], ['/#install', 'How to add it']] as const
+
+/** The top menu, the same on every public page. It stays in view: clear over the blue opening, solid once the page has moved. On phones the links are behind a button. */
+export function SiteNav({ onStart, onLeave }: { onStart: () => void; onLeave?: () => void }) {
+  const path = usePathname()
   const [moved, setMoved] = useState(false)
+  const [open, setOpen] = useState(false)
+  const bar = useRef<HTMLElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     const look = () => setMoved(window.scrollY > 16)
     look()
     window.addEventListener('scroll', look, { passive: true })
     return () => window.removeEventListener('scroll', look)
   }, [])
-  return <header className={`site-nav ${moved ? 'moved' : ''}`}><div className="landing-nav">{children}</div></header>
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => { if (!bar.current?.contains(e.target as Node)) setOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus() } }
+    const wide = window.matchMedia('(min-width: 761px)'), shut = () => setOpen(false)
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('focusin', away)
+    document.addEventListener('keydown', key)
+    wide.addEventListener('change', shut)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('focusin', away); document.removeEventListener('keydown', key); wide.removeEventListener('change', shut) }
+  }, [open])
+  const go = () => { setOpen(false); onLeave?.() }
+  return (
+    <header ref={bar} className={`site-nav ${moved || open ? 'moved' : ''}`}>
+      <div className="landing-nav">
+        <Brand />
+        <nav id="site-links" className={`landing-links ${open ? 'open' : ''}`} aria-label="Main">
+          {LINKS.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined} onClick={go}>{label}</Link>)}
+        </nav>
+        <button type="button" className="button light compact" onClick={onStart}><span className="wide-only">Open the studio</span><span className="phone-only">Studio</span></button>
+        <button ref={toggle} type="button" className="nav-toggle" aria-expanded={open} aria-controls="site-links" aria-label="Menu" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
+      </div>
+    </header>
+  )
 }
 
 /** The sample signature, with the visitor's name on it once they have typed one. */
@@ -96,14 +126,7 @@ export function Landing() {
 
   return (
     <div className="landing">
-      <SiteNav>
-        <Brand onClick={() => router.push('/')} />
-        <nav className="landing-links" aria-label="Page">
-          <Link href="/designs" className="nav-always" onClick={() => keepName(name)}>Designs</Link>
-          <a href="#install">How to add it</a>
-        </nav>
-        <button type="button" className="button light compact" onClick={() => start()}><span className="wide-only">Open the studio</span><span className="phone-only">Studio</span></button>
-      </SiteNav>
+      <SiteNav onStart={() => start()} onLeave={() => keepName(name)} />
       <main>
         <div className="stage-blue">
         <PenLine />
@@ -147,6 +170,7 @@ export function Landing() {
           <div className="wall-more"><Link href="/designs" className="button primary" onClick={() => keepName(name)}>View more designs <ArrowRight /></Link></div>
         </section>
 
+        <CustomOffer />
         <Lands doc={doc} />
 
         <section className="how" id="install">

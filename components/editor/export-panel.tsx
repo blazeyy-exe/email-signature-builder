@@ -1,6 +1,7 @@
 'use client'
 /** Checks, other ways to take the signature with you, and how to put it in a mail app. */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { ArrowRight, Check, ChevronDown, Code, ContactRound, Copy, Download, ExternalLink, FileCode, FileText, FolderOpen, Save, TriangleAlert, X } from 'lucide-react'
 import { parseDoc, vcard, type Check as CheckResult } from '@/lib/signature/doc'
 import type { SignatureDoc } from '@/lib/signature/types'
@@ -142,6 +143,7 @@ export function ExportPanel({ doc, html, checks, blank, outdated, justCopied, on
       <section aria-labelledby="install-title">
         <h3 id="install-title" className="card-kicker">Put it in your mail app</h3>
         <InstallGuide />
+        <p className="ask-instead">Rather have it done for you? <Link href="/custom" target="_blank">Ask for a custom signature</Link>.</p>
       </section>
 
       <section aria-labelledby="formats-title">

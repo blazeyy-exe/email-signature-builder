@@ -166,3 +166,8 @@ export const saveLink = async (k: Keys, token: string, id: string, url: string, 
   (await rpc<boolean>(k, 'save_link', { p_id: id, p_url: url, p_new: fresh }, { token })) === true
 /** Where a counted link leads, or null. Adds one to today's number when `count` is set. */
 export const openLink = (k: Keys, id: string, count: boolean) => rpc<string | null>(k, 'open_link', { p_id: id, p_count: count }, 'site')
+
+/* ---- requests for custom signatures ---- */
+
+/** Sent again with the same id, it replaces what was there. */
+export const saveRequest = (k: Keys, id: string, ref: string, data: object) => rpc(k, 'save_request', { p_id: id, p_ref: ref, p_data: data }, 'site')

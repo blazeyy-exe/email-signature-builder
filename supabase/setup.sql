@@ -132,3 +132,29 @@ end $$;
 revoke all on function public.save_link(text, text, boolean), public.my_links(), public.open_link(text, boolean) from public, anon, authenticated;
 grant execute on function public.save_link(text, text, boolean), public.my_links() to authenticated;
 grant execute on function public.open_link(text, boolean) to service_role;
+
+-- Requests for custom signatures. To read them, open Table Editor, choose the
+-- schema "private" and the table "requests". `status` and `note` are yours to
+-- fill in. Only the site's server may add one.
+create table if not exists private.requests (
+  id uuid primary key,
+  ref text not null,
+  made timestamptz not null default now(),
+  status text not null default 'new' check (status in ('new', 'quoted', 'paid', 'preview', 'delivered', 'closed')),
+  note text not null default '',
+  data jsonb not null check (jsonb_typeof(data) = 'object')
+);
+create index if not exists requests_made on private.requests (made desc);
+alter table private.requests enable row level security;
+revoke all on private.requests from public, anon, authenticated;
+create or replace function public.save_request(p_id uuid, p_ref text, p_data jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if pg_catalog.octet_length(p_data::text) > 20000 then
+    raise exception 'too large' using errcode = 'PT413';
+  end if;
+  insert into private.requests as r (id, ref, data) values (p_id, p_ref, p_data)
+  on conflict (id) do update set data = excluded.data where r.status = 'new';
+end $$;
+revoke all on function public.save_request(uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function public.save_request(uuid, text, jsonb) to service_role;

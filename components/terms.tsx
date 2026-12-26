@@ -20,6 +20,15 @@ export function Terms({ contact }: { contact?: string }) {
       </ul>
       <p>We expressly reserve our rights against text and data mining. This is also stated in our robots.txt, in a form machines can read.</p>
       <p>These rules do not take away anything the law lets you do regardless. Names, logos and icons of other companies belong to those companies.</p>
+      <h2 id="custom">Signatures made to order</h2>
+      <p>You can ask us to set up or design a signature for you. Sending a request costs nothing and binds nobody. An order begins when you have agreed to the price and delivery date we send you and have made the first payment. &ldquo;Set up for you&rdquo; is paid in full before work starts. For the other packages, half is paid before work starts and half before we hand over the finished signature.</p>
+      <ul>
+        <li>Two rounds of changes are included. We agree on a price with you before doing more than that.</li>
+        <li>If you cancel before work has started, you get back everything you paid.</li>
+        <li>If you cancel after we have sent the first preview, we keep the first payment for the work done, and you owe nothing more.</li>
+        <li>If we cannot deliver what was agreed, you get back everything you paid.</li>
+      </ul>
+      <p>Once it is paid in full, you may use the finished signature in your email, and your company&rsquo;s, for as long as you like. We do not offer a design made for you to anyone else. The design itself still belongs to us, and your words, photos and logos to you. We show your signature as an example of our work only if you say yes.</p>
       <h2>What you put in</h2>
       <p>Only add words and pictures you have the right to use. Do not use the service to pretend to be someone else, to deceive people, to send spam, or for anything unlawful or harmful. Do not try to break into the service or get in its way. We may remove uploads or close accounts that break these rules.</p>
       <h2>If something here is yours</h2>

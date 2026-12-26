@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { DesignGallery } from '@/components/editor/design-gallery'
-import { Brand, SiteNav, withName } from '@/components/landing'
+import { SiteNav, withName } from '@/components/landing'
 import { PenLine, SiteFooter, Words } from '@/components/landing-sections'
 import { newDoc } from '@/lib/signature/doc'
 import { TEMPLATES } from '@/lib/signature/registry'
@@ -22,14 +22,7 @@ export function Designs() {
 
   return (
     <div className="landing">
-      <SiteNav>
-        <Brand onClick={() => router.push('/')} />
-        <nav className="landing-links" aria-label="Page">
-          <Link href="/">Home</Link>
-          <Link href="/#install">How to add it</Link>
-        </nav>
-        <button type="button" className="button light compact" onClick={() => start()}>Open the studio</button>
-      </SiteNav>
+      <SiteNav onStart={() => start()} />
       <main>
         <div className="stage-blue">
           <PenLine />
