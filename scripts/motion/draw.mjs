@@ -5,9 +5,12 @@
  */
 import sharp from 'sharp'
 import { CREATIVE, PACE as OWN_PACE } from './creative.mjs'
+import { INDUSTRY, PACE as INDUSTRY_PACE } from './industry.mjs'
+import { PACE as PREMIUM_PACE, PREMIUM } from './premium.mjs'
 import { SCENES as SHARED } from './scenes.mjs'
+import { PACE as WORLD_PACE, WORLD } from './world.mjs'
 
-export const SCENES = { ...SHARED, ...CREATIVE }
+export const SCENES = { ...SHARED, ...CREATIVE, ...WORLD, ...PREMIUM, ...INDUSTRY }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16)
 /** How a scene is timed: frames, and the length of each in ms. */
@@ -18,8 +21,9 @@ const PACE = {
 }
 
 export async function drawScene({ scene, w, h, colors, neutral, scale }) {
-  const [frames, delay, colours = 32] = OWN_PACE[scene] ?? PACE[scene] ?? [24, 90]
+  const [frames, delay, colours = 32, own] = OWN_PACE[scene] ?? WORLD_PACE[scene] ?? PREMIUM_PACE[scene] ?? INDUSTRY_PACE[scene] ?? PACE[scene] ?? [24, 90]
   const [bg, a, b, c, d = b, e = c] = neutral ? ['#000000', '#ffffff', '#a8a8a8', '#d8d8d8', '#8c8c8c', '#f0f0f0'] : colors
+  if (own) scale = own
   const W = Math.round(w * scale), H = Math.round(h * scale)
   const shots = await Promise.all(Array.from({ length: frames }, (_, i) => {
     const body = SCENES[scene]({ t: i / frames, w, h, bg, a, b, c, d, e })

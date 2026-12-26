@@ -14,46 +14,46 @@ const WHITE = '#ffffff', EDGE = '1px solid #dfe4ea'
 type Item = ReturnType<Pen['items']>[number]
 
 /** A box whose size counts its padding and border, as people measure one. */
-const box = (p: Pen, o: Box, draw: string | (() => string)) => {
+export const box = (p: Pen, o: Box, draw: string | (() => string)) => {
   const [t = 0, r = t, b = t, l = r] = (o.pad ?? '0').split(' ').map(parseFloat), edge = o.border ? 2 * parseFloat(o.border) : 0
   // Wider than this it fills its column instead, so it can narrow on a phone.
   if (typeof o.w === 'number' && o.w > 280) return p.box({ ...o, w: undefined, full: true, ...(o.h ? { h: o.h - t - b - edge } : {}) }, draw)
   return p.box({ ...o, ...(typeof o.w === 'number' ? { w: o.w - r - l - edge } : {}), ...(o.h ? { h: o.h - t - b - edge } : {}) }, draw)
 }
 /** A colour as drawn, or what stands in for it in a chosen palette. */
-const own = (p: Pen, hex: string, instead: string) => (p.doc.palette ? instead : hex)
+export const own = (p: Pen, hex: string, instead: string) => (p.doc.palette ? instead : hex)
 /** An accent as text on a block, or the palette's. */
-const tone = (p: Pen, back: string, hex: string) => (p.doc.palette ? p.on(back, () => p.c.accent) : hex)
+export const tone = (p: Pen, back: string, hex: string) => (p.doc.palette ? p.on(back, () => p.c.accent) : hex)
 /** A slightly lighter or darker shade of a block. */
-const shade = (back: string, t: number) => mix(back, onColor(back), t)
-const rest = (p: Pen) => p.flow({}, ['quote', 'button'])
+export const shade = (back: string, t: number) => mix(back, onColor(back), t)
+export const rest = (p: Pen) => p.flow({}, ['quote', 'button'])
 const last = (p: Pen) => p.names()[1]
 /** First names and the last one, each with its own look. */
-const words = (p: Pen, size: number, first: string, second: string, o: { join?: string; css?: string; top?: number; lead?: number } = {}) => {
+export const words = (p: Pen, size: number, first: string, second: string, o: { join?: string; css?: string; top?: number; lead?: number } = {}) => {
   const [a, b] = p.names()
   return p.row([a && `<span style="${first}">${a}</span>`, b && `<span style="${second}">${b}</span>`].filter(Boolean).join(o.join ?? ' ') + p.aside(), o.top ?? 0,
     `font-family:${p.font.title};font-size:${size}px;line-height:${Math.round(size * (o.lead ?? 1.12))}px;${o.css ?? ''}`)
 }
 /** A size at which the whole name stays on one line. `wide` is how wide the letters run. */
-const oneLine = (p: Pen, k: number, room: number, wide = 0.6) => Math.max(15, Math.min(p.ns(k), Math.floor(room / (wide * [...(p.section('identity')?.content.name.trim() || 'Your name')].length))))
+export const oneLine = (p: Pen, k: number, room: number, wide = 0.6) => Math.max(15, Math.min(p.ns(k), Math.floor(room / (wide * [...(p.section('identity')?.content.name.trim() || 'Your name')].length))))
 /** The logo, or the organization's name in its place. */
-const brand = (p: Pen, color: string, size = 13, css = '') => p.logo(80) || (p.field('organization') && `<span style="font-family:${p.font.title};font-size:${size}px;line-height:${size + 5}px;font-weight:bold;color:${color};${css}">${p.field('organization')}</span>`)
+export const brand = (p: Pen, color: string, size = 13, css = '') => p.logo(80) || (p.field('organization') && `<span style="font-family:${p.font.title};font-size:${size}px;line-height:${size + 5}px;font-weight:bold;color:${color};${css}">${p.field('organization')}</span>`)
 /** The portrait, square or cut to any shape. */
-const face = (p: Pen, most: number, radius: string, css = '') => p.photo(Math.min(p.ps(most / 76), most), p.t.photoShape, { radius, css })
+export const face = (p: Pen, most: number, radius: string, css = '') => p.photo(Math.min(p.ps(most / 76), most), p.t.photoShape, { radius, css })
 /** The portrait as a wide or tall window. Outlook shows it square. */
-const pane = (p: Pen, w: number, h: number, radius: string, css = '') => {
+export const pane = (p: Pen, w: number, h: number, radius: string, css = '') => {
   const f = Math.min(1, p.doc.style.photoSize / 76), x = Math.round(w * f), y = Math.round(h * f)
   return p.photo(Math.min(x, y), p.t.photoShape, { radius, css: `width:${x}px;min-width:${x}px;height:${y}px;line-height:${y}px;object-position:50% 25%;${css}` })
 }
-const pill = (p: Pen, html: string, o: Box & { size?: number; color?: string; text?: string } = {}) =>
+export const pill = (p: Pen, html: string, o: Box & { size?: number; color?: string; text?: string } = {}) =>
   html && box(p, { radius: 14, pad: '4px 12px', ...o }, `<span style="${p.css(o.size ?? 11, o.color ?? p.c.ink, `font-weight:bold;${o.text ?? ''}`)}">${html}</span>`)
 /** Its contact details one under another, each beside its own sign. */
-const listed = (p: Pen, sign: (i: Item, n: number) => string, o: { size?: number; gap?: number; space?: number; color?: string; css?: string } = {}) => p.stack(p.items().map((i, n) =>
+export const listed = (p: Pen, sign: (i: Item, n: number) => string, o: { size?: number; gap?: number; space?: number; color?: string; css?: string } = {}) => p.stack(p.items().map((i, n) =>
   `<tr><td style="vertical-align:middle;padding:${p.px(o.gap ?? 4)}px ${o.space ?? 9}px ${p.px(o.gap ?? 4)}px 0;">${sign(i, n)}</td><td style="vertical-align:middle;padding:${p.px(o.gap ?? 4)}px 0;word-break:break-word;${p.css(o.size ?? 12, o.color ?? p.c.ink, o.css)}">${i.html}</td></tr>`).join(''))
 /** A detail after its sign, on one line. */
 const chip = (p: Pen, i: Item, size: number) => `<span style="${p.css(11, p.c.ink, 'word-break:break-word;')}">${p.sign(i.kind, size, WHITE)}&nbsp;&nbsp; ${i.html}</span>`
 /** A sign in the middle of a coloured shape. */
-const badge = (p: Pen, i: Item, bg: string, color: string, o: { size?: number; radius?: number | string } = {}) => {
+export const badge = (p: Pen, i: Item, bg: string, color: string, o: { size?: number; radius?: number | string } = {}) => {
   const s = o.size ?? 22, r = o.radius ?? s / 2
   return `<span style="display:inline-block;width:${s}px;line-height:${s}px;background-color:${bg};border-radius:${typeof r === 'number' ? `${r}px` : r};text-align:center;">${p.sign(i.kind, Math.round(s * 0.55), color) || '&nbsp;'}</span>`
 }
@@ -62,27 +62,27 @@ const inked = (p: Pen, back: string, color: string) => ink(p, back, color, () =>
 const CALL: Record<Item['kind'], string> = { Email: 'MAIL', Phone: 'TEL', Mobile: 'MOB', WhatsApp: 'CHAT', Website: 'WEB', Address: 'LOC', Other: 'ALSO' }
 const label = (i: Item) => (i.kind === 'Other' ? 'Also' : i.kind)
 /** Small caption over its value. */
-const captioned = (p: Pen, i: Item, caption: string, value: string, size = 11) =>
+export const captioned = (p: Pen, i: Item, caption: string, value: string, size = 11) =>
   `<span style="${p.css(9, caption, 'text-transform:uppercase;letter-spacing:1px;')}">${label(i)}</span><br><span style="${p.css(size, value, 'font-weight:bold;word-break:break-word;')}">${i.html}</span>`
 /** An arrow in a circle or a square that leads where the button does, or to the email address. */
-const goal = (p: Pen, key = 'touch') => {
+export const goal = (p: Pen, key = 'touch') => {
   const g = p.goal()
   if (g) return g
   const email = p.section('contact')?.content.items.find(i => i.kind === 'Email')?.value.trim()
   return p.word(key) && email && /^[^\s@"<>]+@[^\s@"<>]+$/.test(email) ? { href: `mailto:${email.replace(/&/g, '&amp;')}`, label: p.word(key), mark: p.mark('whole', `setting-${key}`) } : undefined
 }
-const press = (p: Pen, bg: string, color: string, o: Box & { size?: number; arrow?: string } = {}) => {
+export const press = (p: Pen, bg: string, color: string, o: Box & { size?: number; arrow?: string } = {}) => {
   const g = goal(p)
   return g ? box(p, { bg, radius: 18, pad: '7px 16px', ...o }, `<span${g.mark}><a href="${g.href}" style="${p.css(o.size ?? 12, color, 'font-weight:bold;white-space:nowrap;text-decoration:none;')}">${g.label}${o.arrow ? `&nbsp; ${o.arrow}` : ''}</a></span>`) : ''
 }
-const TOUCH = (text = 'Let’s talk') => ({ touch: ['Words that lead to your email', text] as [string, string] })
+export const TOUCH = (text = 'Let’s talk') => ({ touch: ['Words that lead to your email', text] as [string, string] })
 /** The artwork set to an edge of its block. */
-const picture = (p: Pen) => p.art()
+export const picture = (p: Pen) => p.art()
 /** A picture is a block, which text alignment does not move. */
-const middle = (img: string) => img.replace('display:block;', 'display:block;margin:0 auto;')
-const right = (img: string) => img.replace('display:block;', 'display:block;margin:0 0 0 auto;')
+export const middle = (img: string) => img.replace('display:block;', 'display:block;margin:0 auto;')
+export const right = (img: string) => img.replace('display:block;', 'display:block;margin:0 0 0 auto;')
 /** The artwork across the card, or some room at that edge when it is hidden or blocked. */
-const band = (p: Pen, o: Parameters<Pen['artRow']>[0]) => {
+export const band = (p: Pen, o: Parameters<Pen['artRow']>[0]) => {
   const row = p.artRow(o)
   return row.includes('<img') ? row : row + p.row('&nbsp;', 0, 'font-size:0;line-height:16px;')
 }
@@ -92,17 +92,17 @@ const band = (p: Pen, o: Parameters<Pen['artRow']>[0]) => {
  * Narrower than `stack` each takes the full width. Where `calc` is not known
  * the plain width counts, a little smaller so there is always room.
  */
-const col = (p: Pen, w: number, o: Box, draw: string | (() => string), stack = 540, of = 600) => {
+export const col = (p: Pen, w: number, o: Box, draw: string | (() => string), stack = 540, of = 600) => {
   const px = Math.floor(w * 0.985)
   return p.block(px, o, draw).replace(`width:${px}px;border-collapse`, `min-width:${Math.floor(w / of * 10000) / 100}%;max-width:100%;width:${px}px;width:calc((${stack}px - 100%)*999);border-collapse`)
 }
 /** Keeps a block level with the top of its row. */
-const top = (html: string) => html.replace('vertical-align:middle;', 'vertical-align:top;')
+export const top = (html: string) => html.replace('vertical-align:middle;', 'vertical-align:top;')
 /** Stands a block on the card's lower edge. */
-const low = (html: string) => html.replace('vertical-align:middle;', 'vertical-align:bottom;')
+export const low = (html: string) => html.replace('vertical-align:middle;', 'vertical-align:bottom;')
 /** Words separated by commas, set apart by a sign. */
 const list = (p: Pen, key: string) => p.word(key).split(',').map(v => v.trim()).filter(Boolean)
-const marked = (p: Pen, key: string, html: string) => html && `<span${p.mark('whole', `setting-${key}`)}>${html}</span>`
+export const marked = (p: Pen, key: string, html: string) => html && `<span${p.mark('whole', `setting-${key}`)}>${html}</span>`
 
 const CARDS: TemplateManifest[] = [
   design('Creative', 'Manifesto', 'Blue-black, lime and orange tiles over a line of your own words.', '0b0d12 2b3ff2 2233c4 c6f432 ff5b2e', { font: 'grotesk', photo: 'monogram', shape: 'rounded', art: 'rings own 132x104 c6f432 2b3ff2 a9d81f b8e62a', words: { ticker: ['Words along the bottom, with commas', 'Clarity, Courage, Curiosity', 'whole'] } }, p => {
@@ -420,7 +420,7 @@ const CARDS: TemplateManifest[] = [
 ]
 
 /** Columns wider than a phone take its width there. Outlook goes by the number beside `align`. */
-const fluid = (html: string) => html.replace(/ align="left" width="(\d+)" style="display:inline-table;float:none;vertical-align:(\w+);width:\1px;/g, (all, w, v) =>
+export const fluid = (html: string) => html.replace(/ align="left" width="(\d+)" style="display:inline-table;float:none;vertical-align:(\w+);width:\1px;/g, (all, w, v) =>
   Number(w) > 300 ? ` align="left" width="${w}" style="display:inline-table;float:none;vertical-align:${v};width:100%;max-width:${w}px;` : all)
 
 export const CREATIVE: readonly TemplateManifest[] = CARDS.map(t => ({ ...t, wide: 600, draw: p => fluid(t.draw!(p)) }))

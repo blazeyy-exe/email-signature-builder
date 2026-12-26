@@ -1,7 +1,7 @@
 'use client'
 /** The window a new signature starts in: who you are, three questions, and the five designs that suit the answers. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Briefcase, Building2, CalendarHeart, Check, Code2, Coffee, GraduationCap, HandHeart, HeartPulse, Megaphone, Music, Palette, Plane, RefreshCw, Scale, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Briefcase, Building2, CalendarHeart, Car, Check, Code2, Coffee, Dumbbell, Flower2, GraduationCap, HandHeart, HeartPulse, Megaphone, Music, Palette, PawPrint, Plane, RefreshCw, Scale, Sparkles, Truck, X } from 'lucide-react'
 import { isBlank, LIMITS, newId, sectionOf, withSample } from '@/lib/signature/doc'
 import { bestFive, HUES, jobOf, JOBS, MOODS, type Job, type Match, type Mood } from '@/lib/signature/match'
 import { getTemplate } from '@/lib/signature/registry'
@@ -16,7 +16,7 @@ import { useStill } from './use-still'
 
 const JOB_ICONS: Record<Job, typeof Briefcase> = {
   business: Briefcase, sales: Megaphone, design: Palette, tech: Code2, finance: Scale, health: HeartPulse, education: GraduationCap,
-  media: Music, property: Building2, travel: Plane, food: Coffee, events: CalendarHeart, charity: HandHeart, other: Sparkles,
+  media: Music, property: Building2, travel: Plane, food: Coffee, events: CalendarHeart, charity: HandHeart, beauty: Flower2, fitness: Dumbbell, animals: PawPrint, cars: Car, freight: Truck, other: Sparkles,
 }
 const STEPS = ['you', 'job', 'mood', 'colour', 'designs'] as const
 

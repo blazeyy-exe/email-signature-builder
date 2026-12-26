@@ -124,7 +124,7 @@ export type SettingField = { key: string; label: string; hint?: string; home: Ho
   | { type: 'text'; maxLength: number; placeholder?: string; default: string }
 )
 
-export const GROUPS = ['Creative', 'Showcase', 'Corporate', 'Colour', 'Banner', 'Portrait', 'Type', 'Elegant', 'Objects', 'Screen', 'Simple'] as const
+export const GROUPS = ['Industry', 'Premium', 'World', 'Creative', 'Showcase', 'Corporate', 'Colour', 'Banner', 'Portrait', 'Type', 'Elegant', 'Objects', 'Screen', 'Simple'] as const
 export type Group = (typeof GROUPS)[number]
 
 export interface Art {

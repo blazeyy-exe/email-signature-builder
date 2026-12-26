@@ -19,7 +19,13 @@ export const PICKS = [
 
 /** Each design keeps the same person wherever it is shown, and designs listed close together have different ones. */
 const WHO = new Map<string, (typeof PEOPLE)[number]>()
+/** Designs made for one line of work show someone who does it. */
+const CAST: Record<string, [name: string, title: string]> = {
+  'big-rig': ['Martin Bell', 'Fleet Manager'], 'clean-line': ['Helen Carter', 'Dentist'], rosewater: ['Sofia Marin', 'Beauty Therapist'], silhouette: ['Daniel Reed', 'Showroom Manager'],
+  'heavy-set': ['Naomi Clarke', 'Strength Coach'], 'good-dog': ['Nina Novak', 'Veterinarian'], 'steady-pace': ['Samuel Grant', 'Running Coach'],
+}
 const near = (list: readonly string[], id: string, reach: number) => { const i = list.indexOf(id); return i < 0 ? [] : list.slice(Math.max(0, i - reach), i + reach + 1).map(n => WHO.get(n)) }
+for (const id in CAST) WHO.set(id, PEOPLE.find(p => p.name === CAST[id][0])!)
 const LISTED = TEMPLATES.map(t => t.id)
 for (const [i, id] of [...PICKS, ...LISTED].entries()) {
   if (WHO.has(id)) continue
@@ -27,4 +33,4 @@ for (const [i, id] of [...PICKS, ...LISTED].entries()) {
   const turn = PEOPLE.map((_, n) => PEOPLE[(i + n) % PEOPLE.length])
   WHO.set(id, turn.find(p => !taken.includes(p)) ?? turn[0])
 }
-export const personOf = (template: string) => WHO.get(template) ?? PEOPLE[0]
+export const personOf = (template: string) => { const p = WHO.get(template) ?? PEOPLE[0]; return CAST[template] ? { ...p, title: CAST[template][1] } : p }

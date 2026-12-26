@@ -8,9 +8,12 @@ import { readArt, readStage } from './designs/design'
 import { ELEGANT } from './designs/elegant'
 import { OBJECTS } from './designs/objects'
 import { PORTRAIT } from './designs/portrait'
+import { INDUSTRY } from './designs/industry'
+import { PREMIUM } from './designs/premium'
 import { SCREEN } from './designs/screen'
 import { SHOWCASE } from './designs/showcase'
 import { TYPE } from './designs/type'
+import { WORLD } from './designs/world'
 import type { SectionType, SettingField, SettingValues, TemplateManifest } from './types'
 
 const ALL: readonly SectionType[] = ['identity', 'contact', 'links', 'signoff', 'quote', 'button', 'note']
@@ -115,7 +118,7 @@ const SIMPLE: readonly TemplateManifest[] = [
   },
 ]
 
-export const TEMPLATES: readonly TemplateManifest[] = [...CREATIVE, ...SHOWCASE, ...CORPORATE, ...COLOUR, ...BANNER, ...PORTRAIT, ...TYPE, ...ELEGANT, ...OBJECTS, ...SCREEN, ...SIMPLE]
+export const TEMPLATES: readonly TemplateManifest[] = [...INDUSTRY, ...PREMIUM, ...WORLD, ...CREATIVE, ...SHOWCASE, ...CORPORATE, ...COLOUR, ...BANNER, ...PORTRAIT, ...TYPE, ...ELEGANT, ...OBJECTS, ...SCREEN, ...SIMPLE]
 
 const BY_ID = new Map(TEMPLATES.map(t => [t.id, t]))
 export const DEFAULT_TEMPLATE = 'profile'

@@ -7,7 +7,7 @@ Create email signatures in minutes. Customize, preview, and copy directly into G
 
 - **No account needed** — Your details stay in your browser. Only a photo, logo or banner you choose to upload is sent anywhere.
 - **Optional accounts** — Log in with a code sent by email, with no password, and edit your signatures and banners on any device. Needs the setup below; without it the login button is not shown.
-- **199 templates** — In eleven groups, from corporate to playful. Each has its own layout. Switching keeps what you wrote, and each template remembers its settings.
+- **227 templates** — In fourteen groups, from corporate to playful. Each has its own layout. Switching keeps what you wrote, and each template remembers its settings.
 - **Sections** — Reorder, hide, add and remove the parts of a signature. Click a part in the preview to edit it.
 - **Brand** — Colour palettes or your own colours, and font pairs. Pale text is darkened until it can be read.
 - **Real icons** — Social and contact logos in every colour scheme, or in each site's own colours. They are PNGs in `public/i`, served to mail apps from this repository through jsDelivr, so push that folder before you send a signature. Set `NEXT_PUBLIC_ICON_HOST` (ending in `/`) to serve them from somewhere else. Logos from [Simple Icons](https://simpleicons.org/).

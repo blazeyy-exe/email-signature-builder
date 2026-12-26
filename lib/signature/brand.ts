@@ -141,6 +141,7 @@ export const FACES = {
   black: 'Arial Black, Arial, sans-serif', impact: 'Impact, Haettenschweiler, Arial Narrow Bold, sans-serif', palatino: 'Palatino Linotype, Book Antiqua, Palatino, serif',
   humanist: 'Open Sans, Segoe UI, sans-serif', grotesk: 'Manrope, Segoe UI, sans-serif', condensed: 'Bebas Neue, Impact, sans-serif', rounded: 'Poppins, Century Gothic, sans-serif',
   gothic: 'Century Gothic, Futura, Avenir, sans-serif', script: 'Segoe Script, Bradley Hand, Brush Script MT, cursive', mono: 'Consolas, Menlo, Courier New, monospace',
+  cooper: 'Cooper Black, Rockwell Extra Bold, Arial Rounded MT Bold, Georgia, serif',
 }
 
 /** A title font and the font it is set with. Each stack ends in close matches for where the first is missing. */
