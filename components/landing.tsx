@@ -9,6 +9,7 @@ import { Lands, PenLine, Recolour, SiteFooter, Versus, Words } from '@/component
 import { DesignGallery } from '@/components/editor/design-gallery'
 import { SignatureView } from '@/components/editor/signature-view'
 import { newDoc, withSample } from '@/lib/signature/doc'
+import { PICKS } from '@/lib/signature/people'
 import { TEMPLATES } from '@/lib/signature/registry'
 import { LOCAL_ICONS, renderSignature } from '@/lib/signature/render'
 import type { SignatureDoc } from '@/lib/signature/types'
@@ -37,15 +38,14 @@ export function SiteNav({ children }: { children: ReactNode }) {
 }
 
 /** The sample signature, with the visitor's name on it once they have typed one. */
-export function withName(blank: SignatureDoc, name: string): SignatureDoc {
-  const base = withSample(blank)
-  const typed = name.trim()
-  return typed ? { ...base, sections: base.sections.map(s => (s.type === 'identity' ? { ...s, content: { ...s.content, name: typed } } : s)) } : base
-}
+export const withName = (blank: SignatureDoc, name: string): SignatureDoc => ({ ...blank, tryName: name.trim() })
 
 /** The designs the hero message goes through. */
-const SHOWN = ['bento', 'diagonal', 'spectrum', 'boarding-pass', 'archway']
-const PICKS = ['bento', 'archway', 'aurora', 'diagonal', 'orbit', 'lava', 'leaf', 'spectrum', 'crescent', 'boarding-pass', 'polaroid', 'terminal']
+const SHOWN = ['blue-whale', 'visor', 'manifesto', 'courtside', 'typescale']
+
+/** The designs by how many sit side by side, so the last row is always full. The widths match the grid's in studio.css. */
+const TWO_ACROSS = PICKS.filter(id => id !== 'night-drive')
+const THREE_ACROSS = TWO_ACROSS.filter(id => id !== 'monochrome')
 
 export function Landing() {
   const router = useRouter()
@@ -57,6 +57,17 @@ export function Landing() {
 
   // Typed before the page was ready.
   useEffect(() => { const early = (document.getElementById('your-name') as HTMLInputElement | null)?.value; if (early) setName(early) }, [])
+
+  const [picks, setPicks] = useState(THREE_ACROSS)
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 760px)')
+    const medium = window.matchMedia('(max-width: 1180px)')
+    const look = () => setPicks(phone.matches ? PICKS : medium.matches ? TWO_ACROSS : THREE_ACROSS)
+    look()
+    phone.addEventListener('change', look)
+    medium.addEventListener('change', look)
+    return () => { phone.removeEventListener('change', look); medium.removeEventListener('change', look) }
+  }, [])
 
   const start = (template?: string) => {
     startWith(name, template)
@@ -74,7 +85,14 @@ export function Landing() {
   const doc = useMemo(() => withName(blank, name), [name, blank])
   const wide = TEMPLATES.find(t => t.id === SHOWN[at])!.wide
   const still = useStill()
-  const shown = useMemo(() => renderSignature({ ...doc, template: SHOWN[at] }, { icons: LOCAL_ICONS, bare: true, still }), [doc, at, still])
+  const shown = useMemo(() => renderSignature(withSample({ ...doc, template: SHOWN[at] }), { icons: LOCAL_ICONS, bare: true, still }), [doc, at, still])
+
+  // The next design's pictures are fetched while this one is looked at, so it never arrives half empty.
+  useEffect(() => {
+    const next = renderSignature(withSample({ ...blank, template: SHOWN[(at + 1) % SHOWN.length] }), { icons: LOCAL_ICONS, bare: true, still })
+    const t = setTimeout(() => { for (const [, src] of next.matchAll(/<img[^>]* src="([^"]+)"/g)) new Image().src = src }, 600)
+    return () => clearTimeout(t)
+  }, [blank, at, still])
 
   return (
     <div className="landing">
@@ -125,7 +143,7 @@ export function Landing() {
         <section className="wall" id="designs">
           <h2>{TEMPLATES.length} designs, from quiet to loud.</h2>
           <p>Pick one to start with. You can change it at any time and keep what you wrote.</p>
-          <div className="wall-grid"><DesignGallery doc={doc} onPick={start} wrap={330} max={0.95} first={PICKS} /></div>
+          <div className="wall-grid"><DesignGallery doc={doc} onPick={start} wrap={330} max={0.95} first={picks} /></div>
           <div className="wall-more"><Link href="/designs" className="button primary" onClick={() => keepName(name)}>View more designs <ArrowRight /></Link></div>
         </section>
 

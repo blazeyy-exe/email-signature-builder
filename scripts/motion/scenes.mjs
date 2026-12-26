@@ -136,3 +136,6 @@ export const SCENES = {
   bolt: ({ t, w, h, bg, a, b, c }) => { const k = Math.min(w, h) / 84, z = 0.75 + 0.25 * cos(t); return `<defs>${glow('s', b, 0.7)}</defs>` + dot(w / 2, h / 2, Math.min(w, h) * (0.36 + 0.12 * z), 'url(#s)') + at(w / 2, h / 2, 0, k * (0.95 + 0.06 * z), path('M8-34L-18 6H-2L-8 34 18-8H2Z', a, `stroke="${c}" stroke-width="2" stroke-linejoin="round"`)) + each(6, i => line(w / 2 + 34 * k * cos(i / 6 + 0.04), h / 2 + 34 * k * sin(i / 6 + 0.04), w / 2 + (34 + 6 * z) * k * cos(i / 6 + 0.04), h / 2 + (34 + 6 * z) * k * sin(i / 6 + 0.04), c, 2, `stroke-linecap="round" ${op(z)}`)) },
   wavehand: ({ t, w, h, bg, a, b, c }) => { const k = Math.min(w, h) / 84; return at(w / 2, h * 0.8, 14 * sin(2 * t), k, path('M-15-6C-20-18-29-26-25-30s10 5 13 11L-15-42c-1-6 6-7 8-1l3 15-1-20c0-7 8-7 8 0l1 20 4-17c1-6 8-5 7 1l-4 20 5-9c3-5 8-2 6 3-4 11-6 20-12 27-6 8-20 8-25-3z', a, `stroke="${b}" stroke-width="2"`)) + each(2, i => path(`M${n(w * (0.14 + i * 0.72))} ${n(h * 0.24)}q${i ? 6 : -6} 7 0 14`, 'none', `stroke="${c}" stroke-width="2.6" stroke-linecap="round" ${op(0.4 + 0.6 * Math.abs(sin(t)))}`)) },
 }
+
+/** For the drawings in creative.mjs. */
+export { at, cos, dot, each, ease, glow, grad, line, n, op, path, rect, rnd, sin, star4, swell, wave, wrap }

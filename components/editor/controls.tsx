@@ -2,10 +2,13 @@
 /** Small controls shared by every panel of the editor. */
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
+import type { SignatureDoc } from '@/lib/signature/types'
 
-export function TextField({ id, label, value, onChange, max, placeholder, hint, error, rows, type = 'text', hideLabel, dir }: {
+export function TextField({ id, label, value, onChange, max, placeholder, hint, error, rows, type = 'text', hideLabel, dir, tools }: {
   id: string; label: string; value: string; onChange: (v: string) => void; max: number
   placeholder?: string; hint?: string; error?: string | false; rows?: number; type?: string; hideLabel?: boolean; dir?: 'auto'
+  /** Buttons that style what is written. */
+  tools?: ReactNode
 }) {
   const note = error || hint
   const props = {
@@ -21,11 +24,22 @@ export function TextField({ id, label, value, onChange, max, placeholder, hint, 
         {/* The count matters only near the end. */}
         {value.length > max * 0.8 && <span aria-hidden="true">{value.length}/{max}</span>}
       </div>
+      {tools}
       {rows ? <textarea {...props} rows={rows} /> : <input {...props} type={type} autoComplete="off" />}
       {note && <small id={`f-${id}-note`} className={`field-hint ${error ? 'error' : ''}`}>{note}</small>}
     </div>
   )
 }
+
+/** The design's own moving picture: moving, standing still, or left out. */
+export const ArtworkOptions = ({ doc, edit }: { doc: SignatureDoc; edit: (key: string, change: (d: SignatureDoc) => SignatureDoc) => void }) => (
+  <>
+    <Options label="Show it" value={doc.style.noArt ? 'hidden' : doc.style.still ? 'still' : 'moving'}
+      onSelect={v => edit('artwork', d => ({ ...d, style: { ...d.style, still: v === 'still' || undefined, noArt: v === 'hidden' || undefined } }))}
+      options={[{ value: 'moving', label: 'Moving' }, { value: 'still', label: 'Still' }, { value: 'hidden', label: 'Hidden' }]} />
+    <p className="helper">It moves in Gmail, Apple Mail, and Outlook on the web and phones. Some desktop versions of Outlook show only the first moment.</p>
+  </>
+)
 
 export function Options<T extends string>({ label, options, value, onSelect, hint }: {
   label: string; options: readonly { value: T; label: string }[]; value: T; onSelect: (v: T) => void; hint?: string
@@ -43,19 +57,19 @@ export function Options<T extends string>({ label, options, value, onSelect, hin
   )
 }
 
-export function SwitchRow({ label, hint, checked, onToggle }: { label: string; hint?: string; checked: boolean; onToggle: () => void }) {
+export function SwitchRow({ label, hint, checked, onToggle, disabled }: { label: string; hint?: string; checked: boolean; onToggle: () => void; disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={onToggle} className="switch-row">
+    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={onToggle} className="switch-row">
       <span>{label}{hint && <small>{hint}</small>}</span>
       <span className={`toggle ${checked ? 'on' : ''}`} aria-hidden="true"><span /></span>
     </button>
   )
 }
 
-export function Slider({ id, label, min, max, value, onChange }: { id: string; label: string; min: number; max: number; value: number; onChange: (v: number) => void }) {
+export function Slider({ id, label, min, max, value, onChange, unit = 'px' }: { id: string; label: string; min: number; max: number; value: number; unit?: string; onChange: (v: number) => void }) {
   return (
     <div className="field">
-      <div className="field-top"><label htmlFor={`f-${id}`}>{label}</label><span>{value}px</span></div>
+      <div className="field-top"><label htmlFor={`f-${id}`}>{label}</label><span>{value}{unit}</span></div>
       <input id={`f-${id}`} type="range" min={min} max={max} value={value} style={{ '--fill': `${((value - min) / (max - min)) * 100}%` } as CSSProperties} onChange={e => onChange(Number(e.target.value))} />
     </div>
   )

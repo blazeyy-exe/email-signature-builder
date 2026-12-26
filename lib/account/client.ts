@@ -1,6 +1,6 @@
 /** Asks this site's server about the account. The browser never sees a login key. */
-import type { Item, ItemKind, User } from './supabase'
-export type { Item, ItemKind, User }
+import type { Item, ItemKind, LinkCount, User } from './supabase'
+export type { Item, ItemKind, LinkCount, User }
 
 export class AccountError extends Error {
   /** 0 = no connection. */
@@ -20,4 +20,7 @@ export const logOut = () => ask('/out', 'POST', {})
 export const deleteAccount = (email: string) => ask('', 'DELETE', { email })
 export const list = () => ask<{ items: Item[] }>('/items').then(a => a.items)
 export const save = (kind: ItemKind, id: string, data: object, rev: number | null) => ask<{ rev: number }>('/items', 'PUT', { kind, id, data, rev }).then(a => a.rev)
+export const listLinks = () => ask<{ links: LinkCount[] }>('/links').then(a => a.links)
+export const addLink = (url: string) => ask<{ id: string }>('/links', 'POST', { url }).then(a => a.id)
+export const changeLink = (id: string, url: string) => ask('/links', 'PUT', { id, url })
 export const erase = (kind: ItemKind, id: string, rev: number) => ask('/items', 'DELETE', { kind, id, rev })

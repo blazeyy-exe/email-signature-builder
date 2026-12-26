@@ -5,13 +5,18 @@ export type SectionType = 'identity' | 'contact' | 'links' | 'signoff' | 'quote'
 /** Where a template's own setting is edited: a section, the photo, the logo, or the whole signature. */
 export type Home = SectionType | 'photo' | 'logo' | 'whole'
 
-export const CONTACT_KINDS = ['Email', 'Phone', 'Mobile', 'Website', 'Address', 'Other'] as const
+export const CONTACT_KINDS = ['Email', 'Phone', 'Mobile', 'WhatsApp', 'Website', 'Address', 'Other'] as const
 export type ContactKind = (typeof CONTACT_KINDS)[number]
-export const PLATFORMS = ['LinkedIn', 'GitHub', 'Instagram', 'Facebook', 'X', 'YouTube', 'TikTok', 'Threads', 'Behance', 'Dribbble', 'Website'] as const
+export const PLATFORMS = ['LinkedIn', 'GitHub', 'Instagram', 'Facebook', 'X', 'YouTube', 'TikTok', 'Threads', 'Behance', 'Dribbble', 'WhatsApp', 'Website'] as const
 export type Platform = (typeof PLATFORMS)[number]
 
 export interface ContactItem { id: string; kind: ContactKind; value: string }
 export interface LinkItem { id: string; platform: Platform; url: string }
+
+/** What a button is for: its first words, and a hint about which address to paste. */
+export const BUTTON_KINDS = ['call', 'review', 'cv', 'pay', 'own'] as const
+export type ButtonKind = (typeof BUTTON_KINDS)[number]
+export interface ButtonContent { label: string; url: string; kind?: ButtonKind }
 
 export interface SectionContent {
   identity: { name: string; pronouns: string; title: string; organization: string }
@@ -19,12 +24,27 @@ export interface SectionContent {
   links: { items: LinkItem[] }
   signoff: { text: string }
   quote: { text: string }
-  button: { label: string; url: string }
+  button: ButtonContent & { second?: ButtonContent }
   note: { text: string }
 }
 export type Section = { [T in SectionType]: { id: string; type: T; visible: boolean; content: SectionContent[T] } }[SectionType]
 
-export interface Picture { url: string; alt: string; visible: boolean }
+export interface Picture {
+  url: string; alt: string; visible: boolean
+  /** Where a click on it leads. */
+  link?: string
+}
+export type Side = 'left' | 'center' | 'right'
+export const SIDES = ['left', 'center', 'right'] as const
+export const FORMAT_KEYS = ['name', 'title', 'organization', 'contact', 'signoff', 'quote', 'note'] as const
+export type FormatKey = (typeof FORMAT_KEYS)[number]
+/** How one piece of writing differs from the design. Whatever is undefined stays as the design has it. */
+export interface TextFormat { bold?: boolean; italic?: boolean; underline?: boolean; /** Percent of the design's own. */ size?: number; color?: string; align?: Side }
+/** Links whose clicks can be counted. */
+export const COUNT_SLOTS = ['button', 'second', 'banner'] as const
+export type CountSlot = (typeof COUNT_SLOTS)[number]
+/** A counted link: its name on this site, and the address it is known to lead to. While that differs from what is written, the plain address is used. */
+export interface Counted { id: string; on: boolean; url: string }
 /** A wide picture under the signature, kept at one address so that it can be changed after the signature was pasted. */
 export interface Banner extends Picture {
   link: string
@@ -56,8 +76,16 @@ export interface StyleOptions {
   spacing: 'compact' | 'regular' | 'airy'
   /** Undefined = the template's own. */
   linkStyle?: LinkStyle
+  /** Percent of the size the design gives it. */
+  logoSize?: number
+  /** A border round the photo. Undefined = the design's own; without a colour it takes the accent. */
+  photoEdge?: { width: number; color?: string }
+  /** Which side the lines of text keep to. Undefined = the design's own. */
+  align?: Side
   /** The artwork stands still. */
   still?: boolean
+  /** The artwork is left out. */
+  noArt?: boolean
 }
 
 export interface PaletteChoice { id: string; ink?: string; accent?: string; link?: string; second?: string }
@@ -69,12 +97,17 @@ export interface SignatureDoc {
   label: string
   template: string
   sections: Section[]
-  photo: Picture
+  /** `sample` is a stock face for previews of a blank signature: never stored, copied or sent. */
+  photo: Picture & { sample?: string }
+  /** Preview only: a visitor's name, tried on the sample person. */
+  tryName?: string
   logo: Picture
   banner?: Banner
   /** The name as written in another language. While it has text, the signature shows it instead of the name. */
   nameIn?: { language: NameLanguage; name: string }
   style: StyleOptions
+  formats?: Partial<Record<FormatKey, TextFormat>>
+  counts?: Partial<Record<CountSlot, Counted>>
   /** Undefined = the template's own colours. */
   palette?: PaletteChoice
   /** Undefined = the template's own fonts. */
@@ -91,10 +124,12 @@ export type SettingField = { key: string; label: string; hint?: string; home: Ho
   | { type: 'text'; maxLength: number; placeholder?: string; default: string }
 )
 
-export const GROUPS = ['Showcase', 'Colour', 'Banner', 'Portrait', 'Type', 'Elegant', 'Objects', 'Screen', 'Simple'] as const
+export const GROUPS = ['Creative', 'Showcase', 'Corporate', 'Colour', 'Banner', 'Portrait', 'Type', 'Elegant', 'Objects', 'Screen', 'Simple'] as const
 export type Group = (typeof GROUPS)[number]
 
 export interface Art {
+  /** Its pictures' name in public/i/m. Ends in a number once redrawn, so no kept copy of the old one is shown. */
+  file: string
   scene: string
   /** A strip along an edge, a column at a side, or wherever the design puts it. */
   place: 'top' | 'bottom' | 'left' | 'right' | 'own'

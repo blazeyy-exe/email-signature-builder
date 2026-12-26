@@ -24,13 +24,14 @@ interface Extras {
 
 const ALL: readonly SectionType[] = ['identity', 'contact', 'links', 'signoff', 'quote', 'button', 'note']
 
-/** Artwork from its short form. A strip's size is its height; anything else is "WxH". */
-export function readArt(spec: string, own: readonly (string | undefined)[] = [], wide = 480): Art {
-  const [scene, place, size, ...rest] = spec.split(' ')
+/** Artwork from its short form. "aurora@2" is its second drawing: raise the number when its look changes, and keep
+ *  the old files, which signatures already sent still show. A strip's size is its height; anything else is "WxH". */
+export function readArt(id: string, spec: string, own: readonly (string | undefined)[] = [], wide = 480): Art {
+  const [drawing, place, size, ...rest] = spec.split(' '), [scene, version] = drawing.split('@')
   const [w, h] = size.includes('x') ? size.split('x').map(Number) : [wide, Number(size)]
   const gap = rest[0]?.length < 3 ? Number(rest.shift()) : 0
   const [ink = '#111111', accent = ink, , second = mix(accent, '#ffffff', 0.55), third = mix(accent, '#ffffff', 0.8)] = own
-  return { scene, place: place as Art['place'], w, h, gap, colors: rest.length ? rest.map(c => `#${c}`) : [ink, accent, second, third] }
+  return { file: version ? `${id}-${version}` : id, scene, place: place as Art['place'], w, h, gap, colors: rest.length ? rest.map(c => `#${c}`) : [ink, accent, second, third] }
 }
 export function readStage(spec: string): Stage {
   const [bg, radius = 16, pad = 18] = spec.split(' ')
@@ -45,10 +46,11 @@ export function design(group: Group, name: string, description: string, colors: 
     ...(o.headline ? [{ key: 'headline', type: 'text' as const, label: 'Headline', hint: 'Empty = your tagline or organization', home: 'whole' as const, maxLength: 90, placeholder: o.headline, default: '' }] : []),
     ...Object.entries(o.words ?? {}).map(([key, [label, value, home = 'whole']]) => ({ key, type: 'text' as const, label, home, maxLength: 40, placeholder: value, default: value })),
   ]
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   return {
-    id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, description, group, supports: ALL,
+    id, name, description, group, supports: ALL,
     photo: o.photo ?? 'optional', logo: o.logo ?? 'optional', linkStyle: o.links ?? (o.shape && o.shape !== 'circle' ? 'tiles' : 'round'), photoShape: o.shape,
     colors: { ink, accent, link, second, third }, fonts: { title: FACES[title], text: FACES[text] }, settings, draw,
-    ...(o.art ? { art: readArt(o.art, [ink, accent, link, second, third], group === 'Showcase' ? 600 : 480) } : {}), ...(o.stage ? { stage: readStage(o.stage) } : {}),
+    ...(o.art ? { art: readArt(id, o.art, [ink, accent, link, second, third], group === 'Creative' || group === 'Showcase' || group === 'Corporate' ? 600 : 480) } : {}), ...(o.stage ? { stage: readStage(o.stage) } : {}),
   }
 }

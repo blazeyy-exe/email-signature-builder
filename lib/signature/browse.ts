@@ -3,7 +3,7 @@ import type { Group, TemplateManifest } from './types'
 
 /** What each kind of design is called on screen. */
 export const STYLE_NAMES: Record<Group, string> = {
-  Showcase: 'Showcase', Colour: 'Bold colour', Banner: 'Banners', Portrait: 'Photo first', Type: 'Lettering',
+  Creative: 'Creative', Showcase: 'Showcase', Corporate: 'Corporate', Colour: 'Bold colour', Banner: 'Banners', Portrait: 'Photo first', Type: 'Lettering',
   Elegant: 'Elegant', Objects: 'Objects', Screen: 'Tech', Simple: 'Simple',
 }
 
@@ -36,7 +36,7 @@ export function hueOf(hex: string): Hue {
 /** The colours a design is known by: its accent, and in the most colourful kinds its second block of colour. */
 export const huesOf = ({ colors, group }: TemplateManifest): Hue[] => {
   const main = hueOf(colors.accent)
-  const second = colors.second && (group === 'Showcase' || group === 'Colour') && !isGrey(colors.second) ? hueOf(colors.second) : main
+  const second = colors.second && (group === 'Creative' || group === 'Showcase' || group === 'Corporate' || group === 'Colour') && !isGrey(colors.second) ? hueOf(colors.second) : main
   return second === main ? [main] : [main, second]
 }
 
@@ -48,6 +48,10 @@ const THEMES: Record<string, string> = {
   flight: 'travel plane', train: 'travel', road: 'car travel driving', route: 'travel map', chart: 'finance money business', network: 'technology', rocket: 'startup space', invader: 'gaming retro', game: 'gaming retro',
   code: 'developer programming', cursor: 'developer programming', typing: 'writing', coffee: 'cafe food', candle: 'warm', books: 'reading education library', chalk: 'school teacher education', blueprint: 'architect engineering',
   lens: 'camera photography', film: 'movie cinema video', crown: 'luxury royal', gold: 'luxury', deco: 'luxury vintage', stamp: 'mail post', sign: 'handwriting', scan: 'shopping', megaphone: 'news marketing', keys: 'computer', cards: 'games',
+  visor: 'vr virtual reality gaming technology', curtain: 'light night', mesh: 'lines minimal', pixels: 'technology data retro', seal: 'badge award', camera: 'photography photographer', peony: 'flowers floral beauty wedding', stickers: 'fun smiley', silk: 'waves abstract',
+  glitch: 'digital technology', scribble: 'drawing pen', dissolve: 'pixels retro', spray: 'graffiti paint street', lotus: 'yoga meditation wellness spa', robot: 'ai artificial intelligence technology machine', homestead: 'house home property real estate architect', cutouts: 'leaves plants nature art',
+  whale: 'ocean sea animal nature', streamer: 'ribbon arrows', hud: 'space planet science', crowd: 'faces friends fun people', glyphs: 'phone clock app', spotlight: 'light stage', gauge: 'car speed racing automotive', shapes: 'geometric bauhaus', pinwheel: 'geometric', flare: 'star sport football',
+  sunroof: 'solar energy house home green property', sneaker: 'shoe sport fitness basketball', phones: 'app mobile fitness health', dunes: 'abstract desert', infinity: 'loop music abstract', daynight: 'sun sky weather', cat: 'animal pet vet chat',
 }
 
 const isGrey = (hex: string) => {

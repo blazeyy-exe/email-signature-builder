@@ -4,23 +4,26 @@
  * settings appear inside the section they change; whatever belongs to no
  * section is under "Whole signature", so no setting is out of reach.
  */
-import { AlignLeft, Ellipsis, Globe, Image as ImageIcon, Link2, Mail, MapPin, Phone, Plus, Quote, Send, SlidersHorizontal, Shapes, Smartphone, SquareMousePointer, Megaphone, UserRound, AtSign } from 'lucide-react'
+import { AlignLeft, Ellipsis, Globe, Image as ImageIcon, Link2, Mail, MapPin, MessageCircle, Phone, Plus, Quote, Send, SlidersHorizontal, Shapes, Smartphone, Sparkles, SquareMousePointer, Megaphone, UserRound, AtSign } from 'lucide-react'
 import { ADDABLE, LIMITS, MAX_ITEMS, SECTION_LABELS, addSection, newId, type AddableType } from '@/lib/signature/doc'
 import { getTemplate, readSettings } from '@/lib/signature/registry'
-import { isEmail, LOCAL_ICONS, LOGO, webUrl } from '@/lib/signature/render'
+import { isEmail, linkUrl, LOCAL_ICONS, LOGO, webUrl, whatsapp } from '@/lib/signature/render'
 import { CONTACT_KINDS, PLATFORMS, type ContactItem, type Home, type LinkItem, type Platform, type Section, type SignatureDoc } from '@/lib/signature/types'
 import { NameLanguage } from './name-language'
 import { BannerBox } from './banner-box'
 import { PictureUpload } from './picture-upload'
-import { Options, Slider, SwitchRow, TextField } from './controls'
+import { ArtworkOptions, Options, Slider, SwitchRow, TextField } from './controls'
 import { PickMenu } from './pick-menu'
+import { ButtonFields } from './button-fields'
+import { ClickCount, type Clicks } from './click-counts'
+import { FormatBar } from './format-bar'
 import { FixedBox, ItemList, SectionList, type Row } from './section-list'
 import { moveTo } from './use-drag-sort'
 
 export type Edit = (key: string, change: (d: SignatureDoc) => SignatureDoc) => void
 
 const ICONS = { identity: UserRound, contact: AtSign, links: Link2, signoff: Send, quote: Quote, button: SquareMousePointer, note: AlignLeft }
-const KIND_ICONS = { Email: Mail, Phone, Mobile: Smartphone, Website: Globe, Address: MapPin, Other: Ellipsis }
+const KIND_ICONS = { Email: Mail, Phone, Mobile: Smartphone, WhatsApp: MessageCircle, Website: Globe, Address: MapPin, Other: Ellipsis }
 const KINDS = CONTACT_KINDS.map(k => { const Icon = KIND_ICONS[k]; return { value: k, label: k, icon: <Icon className="kind-icon" aria-hidden="true" /> } })
 
 const SiteLogo = ({ of }: { of: Platform }) => (
@@ -29,7 +32,7 @@ const SiteLogo = ({ of }: { of: Platform }) => (
 const SITES = PLATFORMS.map(p => ({ value: p, label: p, icon: <SiteLogo of={p} /> }))
 const HOSTS: Record<string, Platform> = {
   'linkedin.com': 'LinkedIn', 'github.com': 'GitHub', 'instagram.com': 'Instagram', 'facebook.com': 'Facebook', 'x.com': 'X', 'twitter.com': 'X', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube',
-  'tiktok.com': 'TikTok', 'threads.net': 'Threads', 'threads.com': 'Threads', 'behance.net': 'Behance', 'dribbble.com': 'Dribbble',
+  'tiktok.com': 'TikTok', 'threads.net': 'Threads', 'threads.com': 'Threads', 'behance.net': 'Behance', 'dribbble.com': 'Dribbble', 'wa.me': 'WhatsApp', 'whatsapp.com': 'WhatsApp',
 }
 /** The site an address belongs to, when it is one we know. */
 const siteOf = (url: string) => {
@@ -39,8 +42,9 @@ const siteOf = (url: string) => {
 
 /** Puts the cursor in a field that is about to appear. */
 const focusSoon = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 40)
+const COUNTRY = 'Start with the country code, such as +977, so the chat can open.'
 const PLACEHOLDER: Record<ContactItem['kind'], string> = {
-  Email: 'alex@northstar.co', Phone: '+1 555 014 2280', Mobile: '+1 555 014 2281', Website: 'northstar.co', Address: 'Chicago, IL', Other: 'Anything else',
+  Email: 'alex@northstar.co', Phone: '+1 555 014 2280', Mobile: '+1 555 014 2281', WhatsApp: '+977 980 000 0000', Website: 'northstar.co', Address: 'Chicago, IL', Other: 'Anything else',
 }
 
 function summaryOf(s: Section): string {
@@ -48,7 +52,7 @@ function summaryOf(s: Section): string {
     case 'identity': return [s.content.name, s.content.title].map(v => v.trim()).filter(Boolean).join(', ') || 'Start here'
     case 'contact': return s.content.items.map(i => i.value.trim()).filter(Boolean).join(', ') || 'Nothing yet'
     case 'links': return s.content.items.filter(i => i.url.trim()).map(i => i.platform).join(', ') || 'Nothing yet'
-    case 'button': return s.content.url.trim() ? s.content.label : 'Needs a web address'
+    case 'button': return [s.content, s.content.second].filter(b => b?.url.trim()).map(b => b!.label.trim()).join(', ') || 'Needs a web address'
     default: return s.content.text.trim() || 'Nothing yet'
   }
 }
@@ -56,7 +60,24 @@ function summaryOf(s: Section): string {
 const isFilled = (s: Section) =>
   s.type === 'identity' ? !!s.content.name.trim() : s.type === 'contact' ? s.content.items.some(i => i.value.trim()) : s.type === 'links' || s.type === 'button' ? (s.type === 'links' ? s.content.items.some(i => i.url.trim()) : !!s.content.url.trim()) : !!s.content.text.trim()
 
-export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLogin }: { onLogin?: () => void; doc: SignatureDoc; edit: Edit; onPictureDeleted: (url: string) => void; openId: string | null; onOpen: (id: string | null) => void }) {
+/** A border round the photo, whatever the design. */
+function PhotoEdge({ doc, edit }: { doc: SignatureDoc; edit: Edit }) {
+  const e = doc.style.photoEdge
+  const set = (photoEdge: SignatureDoc['style']['photoEdge'], key = 'width') => edit(`photo-edge-${key}`, d => ({ ...d, style: { ...d.style, photoEdge } }))
+  return (
+    <>
+      <Options label="Border" value={e ? String(e.width) : 'own'} onSelect={v => set(v === 'own' ? undefined : { ...e, width: Number(v) })} options={[{ value: 'own', label: 'Original' }, { value: '0', label: 'None' }, { value: '2', label: 'Thin' }, { value: '4', label: 'Medium' }, { value: '7', label: 'Thick' }]} />
+      {!!e?.width && (
+        <div className="edge-color">
+          <label className="color-field"><span>Border colour</span><input type="color" value={e.color ?? '#1f4dff'} onChange={x => set({ ...e, color: x.target.value }, 'color')} /></label>
+          {e.color && <button type="button" className="text-button plain" onClick={() => set({ width: e.width })}>Use the design&rsquo;s accent</button>}
+        </div>
+      )}
+    </>
+  )
+}
+
+export function ContentPanel({ clicks, doc, edit, onPictureDeleted, openId, onOpen, onLogin }: { clicks: Clicks; onLogin?: () => void; doc: SignatureDoc; edit: Edit; onPictureDeleted: (url: string) => void; openId: string | null; onOpen: (id: string | null) => void }) {
   const manifest = getTemplate(doc.template)
   const values = readSettings(manifest, doc.templateSettings[manifest.id])
 
@@ -110,6 +131,10 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
                 <Slider id="photo-size" label="Size" min={48} max={120} value={doc.style.photoSize} onChange={photoSize => setStyle({ photoSize })} />
               </>
             )}
+            {kind === 'photo' && <PhotoEdge doc={doc} edit={edit} />}
+            {kind === 'logo' && <Slider id="logo-size" label="Size" unit="%" min={50} max={160} value={doc.style.logoSize ?? 100} onChange={v => setStyle({ logoSize: v === 100 ? undefined : v })} />}
+            <TextField id={`${kind}-link`} label="Opens when clicked (optional)" type="url" max={LIMITS.url} value={p.link ?? ''} onChange={link => set({ link: link || undefined })} placeholder={kind === 'photo' ? 'northstar.co/about' : 'northstar.co'}
+              error={!!p.link?.trim() && !webUrl(p.link) && 'This web address is not complete.'} />
             {settings(kind)}
           </>
         )}
@@ -121,18 +146,17 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
     switch (s.type) {
       case 'identity': {
         const c = s.content
-        const text = (field: keyof typeof c, label: string, placeholder: string) =>
-          <TextField id={`identity-${field}`} label={label} max={LIMITS[field]} value={c[field]} placeholder={placeholder} onChange={v => setContent(s, field, { [field]: v })} />
+        const text = (field: keyof typeof c, label: string, placeholder: string, tools?: React.ReactNode) =>
+          <TextField tools={tools} id={`identity-${field}`} label={label} max={LIMITS[field]} value={c[field]} placeholder={placeholder} onChange={v => setContent(s, field, { [field]: v })} />
         return (
           <>
-            {text('name', 'Name', 'Alex Morgan')}
+            {text('name', 'Name', 'Alex Morgan', <FormatBar doc={doc} edit={edit} of="name" what="name" size={false} />)}
             <NameLanguage id="identity" value={doc.nameIn} onChange={nameIn => edit('name-in', d => ({ ...d, nameIn }))} />
-            <div className="form-grid">
-              {text('title', 'Role', 'Product Designer')}
-              {text('organization', 'Organization', 'Northstar')}
-            </div>
+            {text('title', 'Role', 'Product Designer', <FormatBar doc={doc} edit={edit} of="title" what="role" />)}
+            {text('organization', 'Organization', 'Northstar', <FormatBar doc={doc} edit={edit} of="organization" what="organization" />)}
             {text('pronouns', 'Pronouns (optional)', 'she/her, he/him, they/them')}
             <Slider id="name-size" label="Name size" min={14} max={30} value={doc.style.nameSize} onChange={nameSize => setStyle({ nameSize })} />
+            <Options label="Line up the text" value={doc.style.align ?? 'own'} onSelect={v => setStyle({ align: v === 'own' ? undefined : v })} hint="Moves the name, details and links together." options={[{ value: 'own', label: 'Original' }, { value: 'left', label: 'Left' }, { value: 'center', label: 'Centre' }, { value: 'right', label: 'Right' }]} />
             {settings('identity')}
           </>
         )
@@ -140,7 +164,7 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
       case 'contact': {
         const items = s.content.items
         const setItems = (key: string, next: ContactItem[]) => setContent(s, key, { items: next })
-        const problem = ({ kind, value }: ContactItem) => !!value.trim() && (kind === 'Email' ? !isEmail(value) && 'This email address is not complete.' : kind === 'Website' && !webUrl(value) && 'This web address is not complete.')
+        const problem = ({ kind, value }: ContactItem) => !!value.trim() && (kind === 'Email' ? !isEmail(value) && 'This email address is not complete.' : kind === 'Website' && !webUrl(value) && 'This web address is not complete.' || kind === 'WhatsApp' && !whatsapp(value) && COUNTRY)
         const add = (kind: ContactItem['kind']) => {
           const item = { id: newId(), kind, value: '' }
           setItems('add', [...items, item])
@@ -168,6 +192,10 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
                 ))}
               </div>
             )}
+            <div className="field">
+              <div className="field-top"><span>Style of all details</span></div>
+              <FormatBar doc={doc} edit={edit} of="contact" what="contact details" />
+            </div>
             {settings('contact')}
           </>
         )
@@ -175,7 +203,7 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
       case 'links': {
         const items = s.content.items
         const setItems = (key: string, next: LinkItem[]) => setContent(s, key, { items: next })
-        const problem = ({ url }: LinkItem) => !!url.trim() && !webUrl(url) && 'This web address is not complete.'
+        const problem = (l: LinkItem) => !!l.url.trim() && !linkUrl(l) && (l.platform === 'WhatsApp' ? COUNTRY : 'This web address is not complete.')
         const add = (platform: Platform) => {
           const item = { id: newId(), platform, url: '' }
           setItems('add', [...items, item])
@@ -188,7 +216,7 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
               {(item, n) => (
                 <>
                   <PickMenu className="kind-pick" iconOnly label={`Site of link ${n + 1}`} value={item.platform} choices={SITES} onSelect={platform => patch(item.id, { platform })} />
-                  <input id={`f-links-${item.id}`} type="url" aria-label={`${item.platform} address`} value={item.url} maxLength={LIMITS.url} placeholder={`Paste your ${item.platform === 'Website' ? 'web' : item.platform} address`} autoComplete="off"
+                  <input id={`f-links-${item.id}`} type={item.platform === 'WhatsApp' ? 'tel' : 'url'} aria-label={item.platform === 'WhatsApp' ? 'WhatsApp number' : `${item.platform} address`} value={item.url} maxLength={LIMITS.url} placeholder={item.platform === 'WhatsApp' ? `Your number, such as ${PLACEHOLDER.WhatsApp}` : `Paste your ${item.platform === 'Website' ? 'web' : item.platform} address`} autoComplete="off"
                     aria-invalid={!!problem(item) || undefined} aria-describedby={problem(item) ? `problem-${item.id}` : undefined}
                     onChange={e => {
                       const url = e.target.value
@@ -215,12 +243,11 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
         )
       }
       case 'button': {
-        const { label, url } = s.content
         return (
           <>
-            <TextField id="button-label" label="Words on it" max={LIMITS.buttonLabel} value={label} onChange={v => setContent(s, 'label', { label: v })} placeholder="Book a call" />
-            <TextField id="button-url" label="Opens" type="url" max={LIMITS.url} value={url} onChange={v => setContent(s, 'url', { url: v })} placeholder="cal.com/alex"
-              hint="The button shows once it has an address." error={!!url.trim() && !webUrl(url) && !/^mailto:/i.test(url) && 'This is not a complete web address.'} />
+            <ButtonFields value={s.content} onChange={(field, patch) => setContent(s, field, patch)}
+              // Its counter goes too: another button later must not take over the links already sent.
+              onRemoveSecond={() => { setContent(s, 'second', { second: undefined }); if (doc.counts?.second) edit(`${s.id}-second`, d => ({ ...d, counts: { ...d.counts, second: undefined } })) }} count={slot => <ClickCount clicks={clicks} doc={doc} slot={slot} onLogin={onLogin} />} />
             {settings('button')}
           </>
         )
@@ -228,7 +255,7 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
       default: {
         const many = s.type === 'note' ? 4 : s.type === 'quote' ? 2 : undefined
         const placeholder = { signoff: 'Kind regards,', quote: 'Designing calm tools for busy teams', note: 'This message may contain confidential information.' }[s.type]
-        return <><TextField id={`${s.type}-text`} label={SECTION_LABELS[s.type]} hideLabel rows={many} max={LIMITS[s.type]} value={s.content.text} placeholder={placeholder} onChange={v => setContent(s, 'text', { text: v })} />{settings(s.type)}</>
+        return <><TextField tools={<FormatBar doc={doc} edit={edit} of={s.type} what={SECTION_LABELS[s.type].toLowerCase()} sides />} id={`${s.type}-text`} label={SECTION_LABELS[s.type]} hideLabel rows={many} max={LIMITS[s.type]} value={s.content.text} placeholder={placeholder} onChange={v => setContent(s, 'text', { text: v })} />{settings(s.type)}</>
       }
     }
   }
@@ -251,9 +278,15 @@ export function ContentPanel({ doc, edit, onPictureDeleted, openId, onOpen, onLo
         fields={i => fields(doc.sections[i])}
       />
       {picture('logo')}
+      {manifest.art && (
+        <FixedBox openId={openId} onOpen={onOpen} onHide={() => edit('artwork', d => ({ ...d, style: { ...d.style, noArt: !d.style.noArt || undefined } }))}
+          row={{ id: 'art', label: 'Animated banner', icon: <Sparkles />, filled: !doc.style.noArt, hidden: !!doc.style.noArt, summary: doc.style.noArt ? 'Hidden' : doc.style.still ? 'Standing still' : `Part of ${manifest.name}` }}>
+          {() => <ArtworkOptions doc={doc} edit={edit} />}
+        </FixedBox>
+      )}
       <FixedBox openId={openId} onOpen={onOpen} onHide={doc.banner ? () => edit('banner-visible', d => ({ ...d, banner: { ...d.banner!, visible: !d.banner!.visible } })) : undefined}
-        row={{ id: 'banner', label: 'Banner', icon: <Megaphone />, filled: !!webUrl(doc.banner?.url ?? ''), hidden: doc.banner?.visible === false, summary: webUrl(doc.banner?.url ?? '') ? doc.banner!.headline.trim() || 'Added' : 'News you can change after pasting' }}>
-        {() => <BannerBox doc={doc} edit={edit} onDeleted={onPictureDeleted} onLogin={onLogin} />}
+        row={{ id: 'banner', label: 'News banner', icon: <Megaphone />, filled: !!webUrl(doc.banner?.url ?? ''), hidden: doc.banner?.visible === false, summary: webUrl(doc.banner?.url ?? '') ? doc.banner!.headline.trim() || 'Added' : 'News you can change after pasting' }}>
+        {() => <BannerBox count={<ClickCount clicks={clicks} doc={doc} slot="banner" onLogin={onLogin} />} doc={doc} edit={edit} onDeleted={onPictureDeleted} onLogin={onLogin} />}
       </FixedBox>
       {whole.length > 0 && (
         <FixedBox row={{ id: 'whole', label: 'Design options', icon: <SlidersHorizontal />, filled: false, hidden: false, summary: `Only in ${manifest.name}` }} openId={openId} onOpen={onOpen}>{() => whole}</FixedBox>

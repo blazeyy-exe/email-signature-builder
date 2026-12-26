@@ -54,7 +54,7 @@ export const ELEGANT = [
     const contact = p.contact('stack')
     const links = p.socials()
     return p.stack(p.bar([p.k.fill], 3) + p.gap(12) + p.row(p.columns([
-      p.stack(p.row(p.photo(p.ps(0.7))) + (p.photo() && p.gap(6)) + p.ident({ k: 0.9, role: 'two' })),
+      p.stack(p.row(p.photo(p.ps(0.7))) + (p.photo() && p.gap(6)) + p.ident({ k: 0.9, room: 100, role: 'two' })),
       contact && p.stack(head('Contact') + contact),
       links.length ? p.stack(head('Elsewhere') + links.map((l, i) => p.say(l.html, 13, undefined, '', i ? 2 : 8)).join('')) : ''], 18)) + p.flow({}, ['quote', 'button']))
   }),
@@ -88,7 +88,7 @@ export const ELEGANT = [
 
   design('Elegant', 'Split Rule', 'A two-tone line with everything hung from it.', '1b2541 e4572e b23a16 ffc145 2e86ab', { font: 'franklin/segoe', links: 'outline', art: 'flow own 480x7 1b2541 e4572e ffc145 2e86ab', stage: 'ffffff 10 18' }, p =>
     p.stack(p.artRow({ radius: '3px' }) + p.gap(12)
-      + p.row(p.columns([p.stack(p.row(p.photo(p.ps(0.8))) + (p.photo() && p.gap(6)) + p.flow({ identity: () => p.ident({ role: 'two', k: 1.05 }) }, ['identity', 'links', 'quote', 'button'])), p.part({ contact: 'letters' }, 'contact')], 28)))),
+      + p.row(p.columns([p.stack(p.row(p.photo(p.ps(0.8))) + (p.photo() && p.gap(6)) + p.flow({ identity: () => p.ident({ role: 'two', k: 1.05, room: 120 }) }, ['identity', 'links', 'quote', 'button'])), p.part({ contact: 'letters' }, 'contact')], 20)))),
 
   design('Elegant', 'Pinstripe', 'A tailored edge of thin stripes.', '14213d 2a5c9a 214a7d c9a227 e5e5e5', { font: 'didone/segoe', art: 'stripes left 26x170 14213d 14213d 2a5c9a c9a227', stage: 'f5f7fb 4 16' }, p =>
     p.stack(p.line(

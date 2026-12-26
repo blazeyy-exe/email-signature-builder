@@ -53,7 +53,7 @@ function neighbour(id: string, step: 1 | -1) {
 function Side({ label, doc, id, current, phone, dark, onPick, onUse }: { label: string; doc: SignatureDoc; id: string; current: string; phone: boolean; dark: boolean; onPick: (id: string) => void; onUse: () => void }) {
   const still = useStill()
   const design = getTemplate(id)
-  const mine = useMemo(() => ({ ...withSample(doc), template: id }), [doc, id])
+  const mine = useMemo(() => withSample({ ...doc, template: id }), [doc, id])
   const html = useMemo(() => renderSignature(mine, { icons: LOCAL_ICONS, still, dark }), [mine, still, dark])
   const length = useMemo(() => renderSignature(mine).length, [mine])
   const on = id === current
@@ -68,7 +68,7 @@ function Side({ label, doc, id, current, phone, dark, onPick, onUse }: { label: 
       <ul className="compare-facts">
         <li>{length <= GMAIL_LIMIT ? 'Fits in Gmail' : 'Too long for Gmail'} <span>{length.toLocaleString('en')} / {GMAIL_LIMIT.toLocaleString('en')}</span></li>
         <li>{design.photo === 'none' ? 'No photo' : 'Shows your photo'}</li>
-        <li>{design.art && !doc.style.still ? 'Moving artwork' : 'No movement'}</li>
+        <li>{design.art && !doc.style.still && !doc.style.noArt ? 'Moving artwork' : 'No movement'}</li>
       </ul>
       <button type="button" className={`button block ${on ? 'outline' : 'primary'}`} onClick={onUse}>{on ? <><Check /> {`Keep ${design.name}`}</> : `Use ${design.name}`}</button>
     </section>

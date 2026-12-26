@@ -52,8 +52,8 @@ export function place(docs: SignatureDoc[], put: SignatureDoc[] = [], drop: stri
 function reduce(s: State, a: Action): State {
   const active = s.docs.find(d => d.id === s.activeId)!
   const replace = (doc: SignatureDoc) => s.docs.map(d => (d.id === doc.id ? doc : d))
-  // A copy or a rename is not taken back with the design.
-  const restore = (doc: SignatureDoc) => replace({ ...doc, label: active.label, copied: active.copied })
+  // A copy, a rename or a click counter is not taken back with the design.
+  const restore = (doc: SignatureDoc) => replace({ ...doc, label: active.label, copied: active.copied, counts: active.counts })
   switch (a.type) {
     case 'load': return { docs: a.docs, activeId: a.activeId, link: a.link, ...fresh }
     case 'sync': {

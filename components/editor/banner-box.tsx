@@ -19,7 +19,7 @@ export const freshBanner = (doc: SignatureDoc) => {
   return mine && mine.rev ? `${url}?v=${mine.rev}` : undefined
 }
 
-export function BannerBox({ doc, edit, onDeleted, onLogin }: { doc: SignatureDoc; edit: Edit; onDeleted: (url: string) => void; onLogin?: () => void }) {
+export function BannerBox({ count, doc, edit, onDeleted, onLogin }: { count?: React.ReactNode; doc: SignatureDoc; edit: Edit; onDeleted: (url: string) => void; onLogin?: () => void }) {
   const b = doc.banner ?? newBanner()
   const canvas = useRef<HTMLCanvasElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -96,7 +96,8 @@ export function BannerBox({ doc, edit, onDeleted, onLogin }: { doc: SignatureDoc
         </>}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="Choose a banner picture" onChange={e => { void choose(e.target.files?.[0]); e.target.value = '' }} />
       <TextField id="banner-link" label="Opens" type="url" max={LIMITS.url} value={b.link} placeholder="northstar.co/news" onChange={link => set({ link })} error={!!b.link.trim() && !webUrl(b.link) && 'This web address is not complete.'}
-        hint={live ? 'The link is part of the signature itself: if you change it, copy the signature again.' : 'Choose a page you can keep, such as your news page. Only the picture updates by itself.'} />
+        hint={doc.counts?.banner?.on ? undefined : live ? 'The link is part of the signature itself: if you change it, copy the signature again.' : 'Choose a page you can keep, such as your news page. Only the picture updates by itself.'} />
+      {b.link.trim() && count}
       {live && !mine && <p className="field-hint">This banner was made in another browser. Change it there, or log in to the same account in both.</p>}
       {live && !mine && <button type="button" className="text-button" onClick={() => set({ url: '' })}>Take off</button>}
       {ready === false && !live && <p className="field-hint">Banners need picture storage, which is not set up on this site yet. You can write yours now and add it later.</p>}

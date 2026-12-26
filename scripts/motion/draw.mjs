@@ -4,7 +4,10 @@
  * that takes the colour of the cell behind it, for any palette someone picks.
  */
 import sharp from 'sharp'
-import { SCENES } from './scenes.mjs'
+import { CREATIVE, PACE as OWN_PACE } from './creative.mjs'
+import { SCENES as SHARED } from './scenes.mjs'
+
+export const SCENES = { ...SHARED, ...CREATIVE }
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16)
 /** How a scene is timed: frames, and the length of each in ms. */
@@ -15,11 +18,11 @@ const PACE = {
 }
 
 export async function drawScene({ scene, w, h, colors, neutral, scale }) {
-  const [frames, delay] = PACE[scene] ?? [24, 90]
-  const [bg, a, b, c] = neutral ? ['#000000', '#ffffff', '#a8a8a8', '#d8d8d8'] : colors
+  const [frames, delay, colours = 32] = OWN_PACE[scene] ?? PACE[scene] ?? [24, 90]
+  const [bg, a, b, c, d = b, e = c] = neutral ? ['#000000', '#ffffff', '#a8a8a8', '#d8d8d8', '#8c8c8c', '#f0f0f0'] : colors
   const W = Math.round(w * scale), H = Math.round(h * scale)
   const shots = await Promise.all(Array.from({ length: frames }, (_, i) => {
-    const body = SCENES[scene]({ t: i / frames, w, h, bg, a, b, c })
+    const body = SCENES[scene]({ t: i / frames, w, h, bg, a, b, c, d, e })
     return sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${bg}"/>${body}</svg>`)).resize(W, H, { fit: 'fill' }).ensureAlpha().raw().toBuffer()
   }))
   if (neutral) for (const px of shots) for (let i = 0; i < px.length; i += 4) {
@@ -30,7 +33,7 @@ export async function drawScene({ scene, w, h, colors, neutral, scale }) {
   }
   const all = Buffer.concat(shots)
   const gif = await sharp(all, { raw: { width: W, height: H * frames, channels: 4, pageHeight: H }, limitInputPixels: false })
-    .gif({ loop: 0, delay: Array(frames).fill(delay), colours: neutral ? 2 : 32, dither: 0, effort: 7, interFrameMaxError: neutral ? 0 : 6 }).toBuffer()
+    .gif({ loop: 0, delay: Array(frames).fill(delay), colours: neutral ? 2 : colours, dither: 0, effort: 7, interFrameMaxError: neutral ? 0 : 6 }).toBuffer()
   const still = await sharp(shots[0], { raw: { width: W, height: H, channels: 4 } }).png({ palette: true, colours: neutral ? 2 : 64 }).toBuffer()
   return { gif, still }
 }

@@ -7,21 +7,26 @@ Create email signatures in minutes. Customize, preview, and copy directly into G
 
 - **No account needed** — Your details stay in your browser. Only a photo, logo or banner you choose to upload is sent anywhere.
 - **Optional accounts** — Log in with a code sent by email, with no password, and edit your signatures and banners on any device. Needs the setup below; without it the login button is not shown.
-- **152 templates** — In nine groups, from plain to playful. Each has its own layout. Switching keeps what you wrote, and each template remembers its settings.
+- **199 templates** — In eleven groups, from corporate to playful. Each has its own layout. Switching keeps what you wrote, and each template remembers its settings.
 - **Sections** — Reorder, hide, add and remove the parts of a signature. Click a part in the preview to edit it.
 - **Brand** — Colour palettes or your own colours, and font pairs. Pale text is darkened until it can be read.
 - **Real icons** — Social and contact logos in every colour scheme, or in each site's own colours. They are PNGs in `public/i`, served to mail apps from this repository through jsDelivr, so push that folder before you send a signature. Set `NEXT_PUBLIC_ICON_HOST` (ending in `/`) to serve them from somewhere else. Logos from [Simple Icons](https://simpleicons.org/).
 - **Find a design** — Search by word (name, artwork, or a theme such as travel or music), style and colour, together. The rules are in `lib/signature/browse.ts`.
-- **Moving artwork** — Every design has its own animated picture, in its own colours. Mail apps drop CSS and scripts, so these are GIFs, in `public/i/m`, served like the icons. They play in Gmail, Apple Mail, and Outlook on the web and phones; some desktop versions of Outlook show only the first moment, which is drawn to look finished. With a chosen palette a white version takes that palette's colour. Turn it off under Brand → Animation. After changing a design's `art` or a scene in `scripts/motion/scenes.mjs`, run `npm run motion`; it redraws only what changed.
+- **Animated banner** — Every design has its own animated picture, in its own colours. Mail apps drop CSS and scripts, so these are GIFs, in `public/i/m`, served like the icons. They play in Gmail, Apple Mail, and Outlook on the web and phones; some desktop versions of Outlook show only the first moment, which is drawn to look finished. With a chosen palette a white version takes that palette's colour. People can make it stand still or hide it, under Content or Brand. After changing a design's `art` or a scene in `scripts/motion/scenes.mjs` or `creative.mjs`, run `npm run motion`; it redraws only what changed. If a design's look changes, also raise its drawing number (`aurora@2`), which gives the picture a new address, and keep the old files: signatures already sent still show them.
 - **Photo and logo upload** — Crop a picture and get a permanent address for it, or paste one you already have. Delete it whenever you like. Needs the setup below.
 - **Photo styling** — Cut the background out, put one of the signature's colours behind you, or tint the photo to match. It happens on the visitor's own device with [MediaPipe](https://ai.google.dev/edge/mediapipe) (Apache 2.0), whose files are in `public/cutout`. The look can be changed later in the same browser.
 - **New-signature window** — Asks for a name, role and photo, then the job, mood and colour, and shows the five designs that fit best. The rules are in `lib/signature/match.ts`.
 - **Compare two designs** — Side by side, with the visitor's own details.
 - **Name in another language** — The signature can show the name in one of 14 languages, including Nepali and Arabic. The rest stays as typed. If the role and organization are also in a right-to-left script, the whole design is mirrored.
-- **Banner** — A hosted picture under the signature. Changing it in the studio changes it in signatures already pasted, because its address stays the same (`/banner/…`). Some mail apps keep an old copy for a while. Its link is part of the signature, so a new link means copying again. Needs the upload setup below.
+- **News banner** — A hosted picture under the signature. Changing it in the studio changes it in signatures already pasted, because its address stays the same (`/banner/…`). Some mail apps keep an old copy for a while. Its link is part of the signature, so a new link means copying again. Needs the upload setup below.
+- **Sample people** — Until details are typed, each design is shown with a made-up person and a stock portrait. They exist only in previews and are never copied or saved. The people are in `lib/signature/people.ts`, the pictures and their sources in `public/people`.
 - **Live preview** — Desktop and phone, and dark mode.
+- **Text styling** — Bold, italic, underline, size and colour for each piece of text, and the side it keeps to. Chosen colours are darkened or lightened until they can be read.
+- **Buttons** — Up to two, with presets for booking a call, leaving a review, a CV and payment, each saying which link to paste.
+- **Click counts** — Optional, for buttons and the news banner, for people who are logged in. A counted link goes through `/go/…` on your site. Only a number per day is kept. Needs accounts and `SITE_URL`.
 - **Several signatures** — Keep more than one, with undo and redo.
 - **Email-safe HTML** — Tables and inline styles.
+- **AI crawlers kept out** — `robots.txt` asks known AI crawlers to stay away, and those that name themselves get a refusal instead of a page. Search engines and link previews are not affected. The list is in `lib/ai-crawlers.mjs`. The rules for people are at `/terms`, a draft to have checked before you charge money.
 - **Copy & export** — Copy as rich text, HTML or plain text. Save an HTML file, a contact card (vCard) or a JSON backup, and open a backup again.
 - **Built-in checks** — Flags missing details, insecure links, hard-to-read colours, and signatures too wide for a phone or too long for Gmail.
 
@@ -81,6 +86,8 @@ Then log in twice with the same address and once with a new one, as Supabase use
 
 How it is kept safe: the browser only talks to this site, and login keys stay in cookies that page scripts cannot read. A code works once and locks after five wrong tries. Codes and tries are limited per address and per visitor, counted in the database. The database itself lets each person reach only their own rows. When the same signature was changed in two places, both versions are kept.
 
+If you set up accounts before click counts existed, run `supabase/setup.sql` once more; it does no harm to what is there. Counted links sit in emails people have already sent, so they need this site, its address and the Supabase project to stay up. A paused free project breaks them, so use a paid one before you rely on them. Deleting an account ends its links. The numbers are approximate, as some mail security opens links by itself. Anyone with an account can make a link under your address that leads elsewhere, so watch `private.links` for misuse.
+
 Changing the Cloudinary API secret also breaks the picture keys saved in accounts, as described above.
 
 ## How it works
@@ -102,4 +109,4 @@ Changing the Cloudinary API secret also breaks the picture keys saved in account
 
 ## Privacy
 
-Without an account, all data is stored locally in your browser via `localStorage`. With one, your email address, signatures and the keys to your pictures are also stored with Supabase until you delete them or the account. What visitors are told is in `components/privacy.tsx`; read it against the laws that apply to you before you launch. The one exception is a photo, logo or banner you choose to upload: it is stored with Cloudinary at a public but unguessable address, because mail apps have to be able to load it. Anyone who has the address can see it. Location and camera details are removed before it leaves your browser. The key for deleting it is kept in the browser you uploaded it from, so clear a picture there before you clear the browser's storage.
+Without an account, all data is stored locally in your browser via `localStorage`. With one, your email address, signatures, click counts and the keys to your pictures are also stored with Supabase until you delete them or the account. What visitors are told is in `components/privacy.tsx`; read it against the laws that apply to you before you launch. The one exception is a photo, logo or banner you choose to upload: it is stored with Cloudinary at a public but unguessable address, because mail apps have to be able to load it. Anyone who has the address can see it. Location and camera details are removed before it leaves your browser. The key for deleting it is kept in the browser you uploaded it from, so clear a picture there before you clear the browser's storage.

@@ -1,7 +1,7 @@
 'use client'
 /** Upload a photo or logo, crop it first, and delete it again. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ImagePlus, Trash2, Wand2, Upload as UploadIcon, X } from 'lucide-react'
+import { Crop as CropIcon, ImagePlus, Maximize, RotateCw, Trash2, FlipHorizontal2, Upload as UploadIcon, X } from 'lucide-react'
 import { UPLOADS_CHANGED, deleteUpload, drawPicture, readUploads, settle, toFile, upload, uploadsReady, type Crop, type PictureKind, type Upload } from '@/lib/images/client'
 import { cutOut } from '@/lib/images/cut-out'
 import { keepOriginal, readOriginal } from '@/lib/images/originals'
@@ -90,9 +90,9 @@ export function PictureUpload({ kind, url, round, look, onUse, onDeleted }: {
           <div className="picture-buttons">
             <button type="button" className="button outline compact" disabled={!ready} onClick={() => input.current?.click()}><UploadIcon /> {shown ? 'Upload another' : `Upload a ${kind}`}</button>
             {shown && <button type="button" className="text-button" onClick={() => onUse('')}>Take off</button>}
-            {shown && kind === 'photo' && look && ready && broken !== shown && <button type="button" className="text-button plain" onClick={restyle}><Wand2 /> Change its look</button>}
+            {shown && kind === 'photo' && look && ready && broken !== shown && <button type="button" className="text-button plain" onClick={restyle}><CropIcon /> Crop and edit</button>}
           </div>
-          <p className="field-hint">{ready === false ? 'Uploading is not set up on this site yet. Paste a web address below.' : 'Or drop one here. JPG, PNG or WebP.'}</p>
+          <p className="field-hint">{ready === false ? 'Uploading is not set up on this site yet. Paste a web address below.' : kind === 'photo' ? 'Or drop one here. You can then crop, zoom and make it black and white.' : 'Or drop one here. JPG, PNG or WebP.'}</p>
         </div>
       </div>
       {shown && broken === shown && <p className="field-hint error">No picture could be loaded from that address.</p>}
@@ -136,9 +136,11 @@ async function smaller(p: ImageBitmap) {
   return new Promise<Blob>((done, fail) => c.toBlob(b => (b ? done(b) : fail(new Error())), 'image/webp', 0.9))
 }
 
-function CropDialog({ kind, picture, round, doc, start, onClose, onDone }: { kind: PictureKind; picture: ImageBitmap; round: boolean; doc?: SignatureDoc; start?: { crop: Crop; look: Look }; onClose: () => void; onDone: (u: Upload) => void }) {
+function CropDialog({ kind, picture: given, round, doc, start, onClose, onDone }: { kind: PictureKind; picture: ImageBitmap; round: boolean; doc?: SignatureDoc; start?: { crop: Crop; look: Look }; onClose: () => void; onDone: (u: Upload) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  /** The photo as turned so far. */
+  const [picture, setPicture] = useState(given)
   const [crop, setCrop] = useState<Crop>(start?.crop ?? { x: picture.width / 2, y: picture.height / 2, zoom: 1 })
   const [look, setLook] = useState<Look>(start?.look ?? PLAIN)
   /** The photo without its background; false once it is known that nobody was found. */
@@ -168,6 +170,20 @@ function CropDialog({ kind, picture, round, doc, start, onClose, onDone }: { kin
   }, [wantsCut, cut, picture])
 
   const change = (next: (c: Crop) => Crop) => !busy && setCrop(c => settle(next(c), picture.width, picture.height))
+  /** Turns or mirrors the photo itself, so the crop, the cut-out and what is kept all follow. */
+  const turn = async (how: 'turn' | 'mirror') => {
+    const c = document.createElement('canvas'), { width: w, height: h } = picture
+    c.width = how === 'turn' ? h : w; c.height = how === 'turn' ? w : h
+    const ctx = c.getContext('2d')!
+    if (how === 'turn') { ctx.translate(h, 0); ctx.rotate(Math.PI / 2) } else { ctx.translate(w, 0); ctx.scale(-1, 1) }
+    ctx.drawImage(picture, 0, 0)
+    try {
+      const next = await createImageBitmap(c)
+      setPicture(next)
+      setCut(null)
+      setCrop(k => (how === 'turn' ? { zoom: k.zoom, x: h - k.y, y: k.x } : { ...k, x: w - k.x }))
+    } catch { setError('The photo could not be turned in this browser.') }
+  }
   /** Moves by a share of the square: 1 is its full width. */
   const move = (dx: number, dy: number) => change(c => { const side = Math.min(picture.width, picture.height) / c.zoom; return { ...c, x: c.x - dx * side, y: c.y - dy * side } })
   const send = async () => {
@@ -188,7 +204,7 @@ function CropDialog({ kind, picture, round, doc, start, onClose, onDone }: { kin
     <dialog ref={dialog} className="dialog" aria-labelledby="crop-title" onClose={onClose} onCancel={e => busy && e.preventDefault()}>
       <div>
         <div className="dialog-head">
-          <div><h2 id="crop-title">{photo ? 'Place your photo' : 'Your logo'}</h2>{photo && <p className="helper">Drag to move it, or use the arrow keys.</p>}</div>
+          <div><h2 id="crop-title">{photo ? 'Place your photo' : 'Your logo'}</h2>{photo && <p className="helper">Drag to move it, or use the arrow keys. Zoom, turn or recolour it below.</p>}</div>
           <button type="button" className="icon-button" aria-label="Close" disabled={busy} onClick={() => dialog.current?.close()}><X /></button>
         </div>
         <canvas ref={canvas} className={`crop ${photo ? 'square' : ''} ${photo && round ? 'round' : ''}`}
@@ -206,6 +222,14 @@ function CropDialog({ kind, picture, round, doc, start, onClose, onDone }: { kin
             <input type="range" min={1} max={4} step={0.01} value={crop.zoom} disabled={busy} onChange={e => { const zoom = Number(e.target.value); change(c => ({ ...c, zoom })) }} />
           </label>
         )}
+        {photo && (
+          <div className="crop-tools">
+            <button type="button" className="text-button plain" disabled={busy || cutting} onClick={() => void turn('turn')}><RotateCw /> Turn</button>
+            <button type="button" className="text-button plain" disabled={busy || cutting} onClick={() => void turn('mirror')}><FlipHorizontal2 /> Mirror</button>
+            <button type="button" className="text-button plain" disabled={busy} onClick={() => setCrop({ x: picture.width / 2, y: picture.height / 2, zoom: 1 })}><Maximize /> Centre</button>
+          </div>
+        )}
+        {photo && !doc && <Options label="Colour" value={look.tint} onSelect={(tint: Tint) => setLook(l => ({ ...l, tint }))} options={[{ value: 'none', label: 'Full colour' }, { value: 'grey', label: 'Black & white' }]} />}
         {photo && doc && (
           <>
             <Options label="Background" value={look.back === 'own' ? 'own' : 'off'} onSelect={v => setLook(l => ({ ...l, back: v === 'own' ? 'own' : 'tint' }))} options={[{ value: 'own', label: 'Keep' }, { value: 'off', label: cutting ? 'Cutting out…' : 'Cut out' }]} />
@@ -214,7 +238,7 @@ function CropDialog({ kind, picture, round, doc, start, onClose, onDone }: { kin
                 {BACKS.map(b => <button key={b.id} type="button" aria-pressed={look.back === b.id} title={b.name} aria-label={b.name} onClick={() => setLook(l => ({ ...l, back: b.id }))}><i className={b.id === 'clear' ? 'clear' : ''} style={b.id === 'clear' ? undefined : { background: colours[b.id] }} /></button>)}
               </div>
             )}
-            <Options label="Tint" value={look.tint} onSelect={(tint: Tint) => setLook(l => ({ ...l, tint }))} options={[{ value: 'none', label: 'None' }, { value: 'soft', label: 'Soft' }, { value: 'duo', label: 'Two-tone' }, { value: 'grey', label: 'Grey' }]} />
+            <Options label="Colour" value={look.tint} onSelect={(tint: Tint) => setLook(l => ({ ...l, tint }))} options={[{ value: 'none', label: 'Full' }, { value: 'grey', label: 'Black & white' }, { value: 'soft', label: 'Tinted' }, { value: 'duo', label: 'Two-tone' }]} />
             <p className="field-hint look-note">Uses the colours of your signature. This happens on your own device; if you change the colours later, open the photo again here.</p>
           </>
         )}

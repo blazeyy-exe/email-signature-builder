@@ -101,7 +101,7 @@ export function ExportPanel({ doc, html, checks, blank, outdated, justCopied, on
     try {
       const next = parseDoc(JSON.parse(await f.text()))
       if (!next) throw new Error()
-      onImport({ ...next, copied: undefined })
+      onImport({ ...next, copied: undefined, counts: undefined })
     } catch {
       notify('That file is not a Signature Studio backup.', true)
     }

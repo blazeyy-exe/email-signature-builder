@@ -7,7 +7,7 @@ import { sectionOf, withSample } from '@/lib/signature/doc'
 import { getTemplate } from '@/lib/signature/registry'
 import type { PaletteChoice, SignatureDoc, TemplateManifest } from '@/lib/signature/types'
 import type { Edit } from './content-panel'
-import { Options } from './controls'
+import { ArtworkOptions, Options } from './controls'
 import { Compare } from './compare'
 import { DesignGallery } from './design-gallery'
 
@@ -19,7 +19,7 @@ export function TemplatePanel({ doc, edit }: { doc: SignatureDoc; edit: Edit }) 
       <p className="helper">Each card is your own signature in that design. Switching keeps everything you wrote.</p>
       <button type="button" className="button outline block compare-open" onClick={() => setComparing(true)}><Columns2 /> Compare two designs</button>
       {comparing && <Compare doc={doc} current={doc.template} onClose={() => setComparing(false)} onUse={id => edit(`template-${id}`, d => (d.template === id ? d : { ...d, template: id }))} />}
-      <DesignGallery doc={shown} selected={doc.template} wrap={270} max={0.72}
+      <DesignGallery doc={shown} selected={doc.template} wrap={330} max={0.72}
         onPick={id => edit(`template-${id}`, d => (d.template === id ? d : { ...d, template: id }))} />
     </>
   )
@@ -89,10 +89,8 @@ export function BrandPanel({ doc, edit }: { doc: SignatureDoc; edit: Edit }) {
       </section>
       {own.art && (
         <section className="form-card">
-          <h3 className="card-kicker">Animation</h3>
-          <Options label="Artwork" value={doc.style.still ? 'still' : 'moving'} onSelect={v => edit('still', d => ({ ...d, style: { ...d.style, still: v === 'still' || undefined } }))}
-            options={[{ value: 'moving', label: 'Moving' }, { value: 'still', label: 'Still' }]} />
-          <p className="helper">It moves in Gmail, Apple Mail, and Outlook on the web and phones. Some desktop versions of Outlook show only the first moment.</p>
+          <h3 className="card-kicker">Animated banner</h3>
+          <ArtworkOptions doc={doc} edit={edit} />
         </section>
       )}
       <section className="form-card">

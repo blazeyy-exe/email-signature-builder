@@ -75,3 +75,60 @@ create or replace function public.forget_turns(p_name text) returns void
 language sql security definer set search_path = '' as $$ delete from private.turns where name = p_name $$;
 revoke all on function public.take_turn(text, integer, integer), public.forget_turns(text) from public, anon, authenticated;
 grant execute on function public.take_turn(text, integer, integer), public.forget_turns(text) to service_role;
+
+-- Click counts. A counted link leads through the site, which adds one to the
+-- day's number and sends the reader on. Only totals are kept: nothing about
+-- who clicked. Both tables are out of reach except through the functions below.
+create table if not exists private.links (
+  id text primary key check (id ~ '^[A-Za-z0-9_-]{10,24}$'),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  url text not null check (url ~* '^https?://' and char_length(url) <= 2000),
+  made timestamptz not null default now()
+);
+create index if not exists links_user on private.links (user_id);
+create table if not exists private.clicks (
+  link_id text not null references private.links (id) on delete cascade,
+  day date not null,
+  n integer not null default 0,
+  primary key (link_id, day)
+);
+revoke all on private.links, private.clicks from public, anon, authenticated;
+
+-- Adds a link, or changes where one's own link leads. False when it belongs to someone else.
+create or replace function public.save_link(p_id text, p_url text, p_new boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare v_user uuid := auth.uid();
+begin
+  if v_user is null then raise exception 'no user' using errcode = '42501'; end if;
+  if p_new then
+    if (select pg_catalog.count(*) from private.links l where l.user_id = v_user) >= 200 then
+      raise exception 'too many' using errcode = 'PT413';
+    end if;
+    insert into private.links (id, user_id, url) values (p_id, v_user, p_url);
+    return true;
+  end if;
+  update private.links set url = p_url where id = p_id and user_id = v_user;
+  return found;
+end $$;
+create or replace function public.my_links() returns table (id text, url text, total bigint, week bigint)
+language sql stable security definer set search_path = '' as $$
+  select l.id, l.url, coalesce(pg_catalog.sum(c.n), 0)::bigint,
+    coalesce(pg_catalog.sum(c.n) filter (where c.day > (pg_catalog.now() at time zone 'utc')::date - 7), 0)::bigint
+  from private.links l left join private.clicks c on c.link_id = l.id
+  where l.user_id = auth.uid() group by l.id, l.url
+$$;
+-- Where a link leads, counting the click if asked to. Only the site's server may use it.
+create or replace function public.open_link(p_id text, p_count boolean) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_url text;
+begin
+  select l.url into v_url from private.links l where l.id = p_id;
+  if v_url is not null and p_count then
+    insert into private.clicks as c (link_id, day, n) values (p_id, (pg_catalog.now() at time zone 'utc')::date, 1)
+    on conflict (link_id, day) do update set n = c.n + 1;
+  end if;
+  return v_url;
+end $$;
+revoke all on function public.save_link(text, text, boolean), public.my_links(), public.open_link(text, boolean) from public, anon, authenticated;
+grant execute on function public.save_link(text, text, boolean), public.my_links() to authenticated;
+grant execute on function public.open_link(text, boolean) to service_role;

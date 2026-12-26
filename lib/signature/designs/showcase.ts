@@ -9,42 +9,42 @@ import type { ContactKind, SettingField, TemplateManifest } from '../types'
 import { design } from './design'
 
 /* ---- shapes ---- */
-const rect = (color: string, w: number | string, h: number | string, place: string): Layer =>
+export const rect = (color: string, w: number | string, h: number | string, place: string): Layer =>
   [`linear-gradient(${color},${color})`, place, [w, h].map(v => (typeof v === 'number' ? `${v}px` : v)).join(' ')]
 /** The half of a box that lies toward one corner. */
-const corner = (color: string, from: string, w: number, h: number, place: string): Layer =>
+export const corner = (color: string, from: string, w: number, h: number, place: string): Layer =>
   [`linear-gradient(to ${from},${color} 50%,transparent 50.4%)`, place, `${w}px ${h}px`]
 /** An ellipse inside a box, or with `cut` everything in the box but the ellipse. */
-const round = (color: string, [rx, ry]: [number, number], [x, y]: [number, number], w: number, h: number, place: string, cut = false): Layer =>
+export const round = (color: string, [rx, ry]: [number, number], [x, y]: [number, number], w: number, h: number, place: string, cut = false): Layer =>
   [`radial-gradient(${rx}px ${ry}px at ${x}px ${y}px,${cut ? `transparent 99.4%,${color} 100%` : `${color} 99.4%,transparent 100%`})`, place, `${w}px ${h}px`]
-const slant = (color: string, angle: number, cut: number, w: number, h: number, place: string): Layer =>
+export const slant = (color: string, angle: number, cut: number, w: number, h: number, place: string): Layer =>
   [`linear-gradient(${angle}deg,transparent ${cut}px,${color} ${cut + 0.6}px)`, place, `${w}px ${h}px`]
 /** A circle with a thin coloured edge. */
 const edged = (color: string, edge: string, r: number, [x, y]: [number, number], place: string): Layer =>
   [`radial-gradient(circle at ${x}px ${y}px,${color} ${r}px,${edge} ${r + 0.5}px,${edge} ${r + 1.5}px,transparent ${r + 2}px)`, place, '170px 40px']
-const fade = (angle: number, ...stops: string[]) => `background-image:linear-gradient(${angle}deg,${stops.join(',')});`
+export const fade = (angle: number, ...stops: string[]) => `background-image:linear-gradient(${angle}deg,${stops.join(',')});`
 
 /* ---- colours ---- */
 /** The design's own colours exactly as drawn, or blocks made from a chosen palette. */
-const hues = (p: Pen) => {
+export const hues = (p: Pen) => {
   const { ink, accent, second, third } = p.t.colors
   return p.doc.palette ? { a: p.k.fill, b: p.k.second, c: p.k.third, d: p.k.deep } : { a: accent, b: second!, c: third!, d: ink }
 }
 /** Writes in one colour on a block. A chosen palette gets whichever colour reads there. */
-const ink = <T>(p: Pen, on: string, color: string, draw: () => T): T => p.on(on, () => {
+export const ink = <T>(p: Pen, on: string, color: string, draw: () => T): T => p.on(on, () => {
   const c = p.doc.palette ? p.c.ink : color
   p.c = { ...p.c, ink: c, muted: c, link: c, ...(p.doc.palette ? {} : { accent: c }) }
   return draw()
 })
 /** The far end of a fade: its own colour, or a near shade that carries the same text. */
-const far = (p: Pen, from: string, own: string) => (p.doc.palette ? mix(from, onColor(from) === '#ffffff' ? '#000000' : '#ffffff', 0.35) : own)
+export const far = (p: Pen, from: string, own: string) => (p.doc.palette ? mix(from, onColor(from) === '#ffffff' ? '#000000' : '#ffffff', 0.35) : own)
 
 /** White, as drawn; with a chosen palette, whatever reads on that block. */
-const on = (p: Pen, back: string) => (p.doc.palette ? p.on(back, () => p.c.ink) : '#ffffff')
+export const on = (p: Pen, back: string) => (p.doc.palette ? p.on(back, () => p.c.ink) : '#ffffff')
 
 /* ---- parts ---- */
 interface Badge { size: number; bg?: string; color: string; radius?: number }
-const glyph = (p: Pen, kind: ContactKind, b: Badge) =>
+export const glyph = (p: Pen, kind: ContactKind, b: Badge) =>
   `<span style="${b.bg ? `display:inline-block;width:${b.size}px;background-color:${b.bg};text-align:center;${b.radius ? `border-radius:${b.radius}px;` : ''}` : ''}line-height:${b.size}px;">${p.sign(kind, Math.round(b.size * (b.bg ? 0.64 : 0.86)), b.color) || '&nbsp;'}</span>`
 
 /** One contact detail with its sign, `w` wide: two stand side by side while there is room. */
@@ -53,41 +53,41 @@ const detail = (p: Pen, i: ReturnType<Pen['items']>[number], w: number, own: Bad
   const b = own.bg ? { ...own, size: Math.max(own.size, 18), radius: own.radius && 9 } : own
   const pad = p.px(o.gap ?? 4)
   const sign = `<td width="${b.size}" style="padding:${pad}px 0;">${glyph(p, i.kind, b)}</td>`
-  const words = `<td${o.right ? ' align="right"' : ''} style="padding:${pad}px ${o.right ? '8px' : 0} ${pad}px ${o.right ? 0 : '7px'};word-break:break-word;${p.css(o.size ?? 11, p.c.muted)}">${i.html}</td>`
+  const words = `<td${o.right ? ' align="right"' : ''} style="padding:${pad}px ${o.right ? '8px' : '6px'} ${pad}px ${o.right ? 0 : '7px'};word-break:break-word;${p.css(o.size ?? 11, p.c.muted)}">${i.html}</td>`
   return `<table cellpadding="0" cellspacing="0" role="none" align="left" width="${w}" style="display:inline-table;float:none;width:${w}px;"><tr>${o.right ? words + sign : sign + words}</tr></table>`
 }
 /** A name size that keeps its longest word within `room` px, so a long name never pushes the next column down. */
-const snug = (p: Pen, k: number, room: number) => {
-  const words = (p.section('identity')?.content.name.trim() || 'Your name').split(/\s+/)
-  return Math.max(13, Math.min(p.ns(k), Math.floor(room / (0.6 * Math.max(...words.map(w => [...w].length))))))
-}
-const details = (p: Pen, w: number, b: Badge, o?: Parameters<typeof detail>[4]) => p.items().map(i => detail(p, i, w, b, o)).join('')
+export const snug = (p: Pen, k: number, room: number) => p.snug(k, room)
+export const details = (p: Pen, w: number, b: Badge, o?: Parameters<typeof detail>[4]) => p.items().map(i => detail(p, i, w, b, o)).join('')
+
+/** An icon set in the middle of its own box, not on a line of text, where mail apps disagree on the height. */
+export const centred = (icon: string) => icon.replace('vertical-align:middle;', 'display:block;margin:0 auto;')
 
 /** The social links as small tiles, with a line at either end if wanted. */
-const tiles = (p: Pen, own: { size: number; bg?: string; color: string; radius?: number; gap?: number; line?: string; length?: number; down?: boolean }) => {
+export const tiles = (p: Pen, own: { size: number; bg?: string; color: string; radius?: number; gap?: number; line?: string; length?: number; down?: boolean }) => {
   const size = own.bg ? Math.max(own.size, 20) : own.size, o = { ...own, size, radius: own.radius && (own.radius * 2 >= own.size ? size / 2 : 4) }
   if (p.doc.style.linkStyle) return p.stack(p.links())
   const items = p.socials()
   if (!items.length) return ''
   const [w, h] = o.down ? [2, o.length ?? 24] : [o.length ?? 26, 2]
   const line = o.line ? `<td align="center" style="vertical-align:middle;">${p.box({ bg: o.line, w, h, keep: true }, '')}</td>` : ''
-  const cells = items.map(i => `<td${i.mark}${o.bg ? ` bgcolor="${o.bg}"` : ''} width="${o.size}" height="${o.size}" align="center" style="${o.radius ? `border-radius:${o.radius}px;` : ''}font-size:${Math.round(o.size * (o.bg ? 0.56 : 0.8))}px;line-height:${o.size}px;"><a href="${i.href}" title="${i.platform}" style="color:${o.color};text-decoration:none;">${p.logoOf(i.platform, Math.round(o.size * (o.bg ? 0.66 : 0.82)), o.color)}</a></td>`)
+  const cells = items.map(i => `<td${i.mark}${o.bg ? ` bgcolor="${o.bg}"` : ''} width="${o.size}" height="${o.size}" align="center" style="${o.radius ? `border-radius:${o.radius}px;` : ''}font-size:${Math.round(o.size * (o.bg ? 0.56 : 0.8))}px;line-height:${o.size}px;"><a href="${i.href}" title="${i.platform}" style="color:${o.color};text-decoration:none;">${centred(p.logoOf(i.platform, Math.round(o.size * (o.bg ? 0.66 : 0.82)), o.color))}</a></td>`)
   const all = [line, ...cells, line].filter(Boolean)
   const gap = o.gap ?? 5
   return p.stack(o.down
     ? all.map(c => `<tr>${c}</tr>`).join(p.gap(gap))
     : `<tr>${all.join(`<td width="${gap}" style="width:${gap}px;font-size:0;">&nbsp;</td>`)}</tr>`)
 }
-const face = (p: Pen, k: number, own?: { radius?: string; css?: string }, most = 170) => p.photo(Math.min(p.ps(k), most), p.t.photoShape, own)
+export const face = (p: Pen, k: number, own?: { radius?: string; css?: string }, most = 170) => p.photo(Math.min(p.ps(k), most), p.t.photoShape, own)
 /** The photo inside a ring. */
 const ring = (p: Pen, k: number, border: string, pad = 0, most = 124) => {
   const photo = face(p, k, undefined, most)
   return photo && p.box({ border, pad: `${pad}px`, radius: { circle: '50%', rounded: '14px', square: 0 }[p.doc.style.photoShape ?? p.t.photoShape ?? 'circle'] }, photo)
 }
-const job = (p: Pen) => [p.field('title'), p.field('organization')].filter(Boolean).join(', ')
+export const job = (p: Pen) => [p.field('title'), p.field('organization')].filter(Boolean).join(', ')
 const name = (p: Pen, k: number, css = '', room = 180) => p.name(snug(p, k, room), `font-weight:bold;color:${p.c.ink};${css}`)
 /** The title alone where the organization's name already stands on the card. */
-const post = (p: Pen) => (p.logo(1) ? job(p) : p.field('title'))
+export const post = (p: Pen) => (p.logo(1) ? job(p) : p.field('title'))
 const caps = (p: Pen, top = 4, size = 9) => p.caps(job(p), size, p.c.muted, top, 0.3)
 const badge = (p: Pen, bg: string, color: string, top = 6) => job(p) && p.row(p.box({ bg, pad: '3px 10px' }, () => ink(p, bg, color, () => p.stack(p.caps(job(p), 9, p.c.ink, 0, 0.3)))), top)
 const rest = (p: Pen) => p.flow({}, ['quote', 'button'])
@@ -108,7 +108,7 @@ const tealText = (p: Pen, w: number, logo = 0) => {
 const tealTiles = (p: Pen, bg = hues(p).a, color = on(p, bg)) => tiles(p, { size: 15, bg, color, radius: 3, gap: 6 })
 
 const CUTOUT: SettingField = { key: 'photo', type: 'select', label: 'Your photo', hint: 'A cut-out is a square PNG with a see-through background', home: 'photo', default: 'framed', options: [{ value: 'framed', label: 'Ordinary photo' }, { value: 'cutout', label: 'Cut-out' }] }
-const withCutout = (t: TemplateManifest): TemplateManifest => ({ ...t, settings: [...t.settings, CUTOUT] })
+export const withCutout = (t: TemplateManifest): TemplateManifest => ({ ...t, settings: [...t.settings, CUTOUT] })
 /** The button as written, or the template's own words leading to the email address. */
 const invite = (p: Pen) => {
   const goal = p.goal()
@@ -164,7 +164,7 @@ const CARDS: TemplateManifest[] = [
         p.row(p.box({ border: frame, bg: '#ffffff', radius: 14, pad: '2px 10px' }, () => tiles(p, { size: 20, color: p.c.ink, gap: 11 })), 10)))))
   }),
 
-  design('Showcase', 'Aurora', 'Violet melting into lime, with a tall condensed name.', '8b27db 9829f9 9f886d 9f886d b5db0d', { font: 'condensed/grotesk', photo: 'monogram', shape: 'rounded', art: 'aurora bottom 26 8b27db ff5dd1 b5db0d 9829f9' }, p => {
+  design('Showcase', 'Aurora', 'Northern lights, from deep indigo to aqua, with a tall condensed name.', '1b1060 2a1790 3b2bb0 3d5af1 1fd1c4', { font: 'condensed/grotesk', photo: 'monogram', shape: 'rounded', art: 'aurora@2 bottom 26 1b1060 1fd1c4 5b7cff 8b5cf6' }, p => {
     const h = hues(p), [first, last] = p.names(), cut = p.s.photo === 'cutout', back = p.doc.palette ? h.a : h.d
     const line = p.doc.palette ? p.on(back, () => p.c.line) : h.c
     const photo = face(p, cut ? 2.15 : 1.75, cut ? { radius: '0' } : { radius: '16px' }, 180)
@@ -172,7 +172,7 @@ const CARDS: TemplateManifest[] = [
     return p.card({ bg: back, css: fade(100, h.a, p.doc.palette ? far(p, back, h.c) : `${h.b} 62%,${h.c}`) }, [halo(84), halo(100)], () => ink(p, back, '#ffffff', () =>
       p.block(200, { pad: '22px 10px 20px 36px' }, () => p.stack(
         p.row([first, last].filter(Boolean).join('<br>') + p.aside(), 0, `font-family:${p.font.title};font-size:${snug(p, 1.85, 154)}px;line-height:${Math.round(snug(p, 1.85, 154) * 1.06)}px;font-weight:normal;letter-spacing:0.5px;text-transform:uppercase;color:${p.c.ink};`) +
-        p.say(job(p), 12, p.doc.palette ? p.c.ink : '#eaf94a', 'font-weight:bold;', 7) + p.row(p.signs('&#183;', 7, [p.c.ink], 13, 3), 6))) +
+        p.say(job(p), 12, p.doc.palette ? p.c.ink : '#8df5dc', 'font-weight:bold;', 7) + p.row(p.signs('&#183;', 7, [p.c.ink], 13, 3), 6))) +
       p.block(200, { pad: '20px 10px 20px 0' }, () => p.box({ css: `border-left:1px solid ${line};`, pad: '2px 0 4px 15px' }, () => p.stack(
         p.items().map((i, n) => p.say(i.html, 11, p.c.ink, 'font-weight:bold;word-break:break-word;', n ? 8 : 0)).join('') + p.row(tiles(p, { size: 17, color: p.c.ink, gap: 9 }), 10) + rest(p)))) +
       p.block(200, { pad: cut ? '14px 8px 0 0' : '16px 14px 16px 0', valign: 'bottom' }, () => p.columns([photo, p.logo(28)], 4))))
@@ -216,23 +216,23 @@ const CARDS: TemplateManifest[] = [
   design('Showcase', 'Swoop', 'Orange sweeping under a navy sky.', '002641 f3490e b8330a 002641 002641', { font: 'humanist', photo: 'monogram', art: 'waves bottom 28 002641 f3490e ff8a3c ffd166' }, p => {
     const h = hues(p)
     return p.card({ bg: h.a }, [rect(h.d, '100%', 22, 'left top'), round(h.d, [143, 160], [0, 160], 143, 160, 'right 22px', true)], () => ink(p, h.a, '#ffffff', () => {
-      const items = p.items(), half = Math.ceil(items.length / 2), b: Badge = { size: 16, bg: p.c.ink, color: onColor(p.c.ink), radius: 8 }
+      const b: Badge = { size: 16, bg: p.c.ink, color: onColor(p.c.ink), radius: 8 }
       return p.block(150, { pad: '38px 0 20px 20px' }, face(p, 1.55, undefined, 130)) +
         p.block(312, { pad: '34px 0 14px 12px' }, () => p.stack(name(p, 1.2) + badge(p, h.d, '#ffffff', 3) +
-          p.row(items.slice(0, half).map(i => detail(p, i, 162, b, { right: true, gap: 2 })).join('<br>'), 6) + p.row(items.slice(half).map(i => detail(p, i, 160, b, { gap: 2 })).join('<br>'), 0, 'padding-left:123px;') + rest(p))) +
+          p.row(details(p, p.items().length > 3 ? 150 : 290, b, { gap: 2 }), 6) + rest(p))) +
         p.block(138, { pad: '22px 12px 0 0', align: 'right' }, () => tiles(p, { size: 16, bg: h.d, color: '#ffffff', line: p.c.ink, length: 20 }))
     }))
   }),
 
-  design('Showcase', 'Spectrum', 'Bright strips above and below, contacts on a lime tile.', '022943 0299fa 036bb0 d1de58 cf4a00', { font: 'humanist', photo: 'monogram', art: 'flow own 600x20 022943 d1de58 0299fa ff5a1f' }, p => {
+  design('Showcase', 'Spectrum', 'A sunset in strips above and below, contacts on an apricot tile.', '2a1038 ee4f92 b3266a ffc48c c2286f', { font: 'humanist', photo: 'monogram', art: 'flow@2 own 600x20 2a1038 8b3fe0 ee4f92 ff8a5c' }, p => {
     const h = hues(p), own = !p.doc.palette
     const strip = () => p.artRow()
-    return p.card({ bg: h.d }, [], () => p.full(strip() + p.row(
+    return p.card({ bg: h.d }, [], () => p.full(strip() + p.row(p.side(
       p.block(158, { pad: '10px 0 10px 28px' }, () => face(p, 1.55, undefined, 128)) +
       p.block(220, { pad: '10px 4px 10px 12px' }, () => ink(p, h.d, '#ffffff', () => p.stack(name(p, 1.2) + caps(p, 5, 10) + rest(p)))) +
       p.block(222, {}, () => p.full(
-        p.line(p.cell({ bg: h.b, pad: '7px 8px 7px 20px', valign: 'middle', h: 83, css: own ? fade(135, '#d1de58', '#6cc64f') : '' }, () => ink(p, h.b, h.d, () => details(p, 188, { size: 13, bg: h.d, color: '#ffffff' }, { gap: 2 })))) +
-        p.line(p.cell({ bg: h.c, h: 45, align: 'center', valign: 'middle', keep: true }, () => tiles(p, { size: 18, bg: h.d, color: '#ffffff', line: '#ffffff', length: 28 })))))) + strip()))
+        p.line(p.cell({ bg: h.b, pad: '7px 8px 7px 20px', valign: 'middle', h: 83, css: own ? fade(135, '#ffd9ad', '#ffb07a') : '' }, () => ink(p, h.b, h.d, () => details(p, 188, { size: 13, bg: h.d, color: '#ffffff' }, { gap: 2 })))) +
+        p.line(p.cell({ bg: h.c, h: 45, align: 'center', valign: 'middle', keep: true }, () => tiles(p, { size: 18, bg: h.d, color: '#ffffff', line: '#ffffff', length: 28 }))))))) + strip()))
   }),
 
   design('Showcase', 'Hexagon', 'A six-sided portrait between two green waves.', '141414 01432a 01432a f0323c 9aa5a0', { font: 'humanist', photo: 'monogram', shape: 'square', art: 'honey bottom 22 01432a 0b7a4b f0323c 9ad9b7' }, p => {
@@ -324,7 +324,7 @@ const CARDS: TemplateManifest[] = [
 ]
 
 /** Shapes behind one part of a card. */
-function layered(layers: Layer[], html: string) {
+export function layered(layers: Layer[], html: string) {
   return html && layers.reduceRight((inner, [image, place, size]) => `<table cellpadding="0" cellspacing="0" role="none"><tr><td style="background-image:${image};background-position:${place};background-size:${size};background-repeat:no-repeat;">${inner}</td></tr></table>`, html)
 }
 /** A narrow leaning sliver. */

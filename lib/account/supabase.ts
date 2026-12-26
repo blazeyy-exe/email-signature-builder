@@ -155,3 +155,14 @@ export async function saveItem(k: Keys, token: string, i: Omit<Item, 'rev'>, rev
 }
 export const deleteItem = async (k: Keys, token: string, kind: ItemKind, id: string, rev: number) =>
   !!(await call<unknown[]>(k, one(kind, id, rev), { method: 'DELETE', as: { token }, headers: back }))?.length
+
+/* ---- counted links ---- */
+
+export interface LinkCount { id: string; url: string; total: number; week: number }
+const rpc = <T>(k: Keys, name: string, body: object, as: 'site' | { token: string }) => call<T>(k, `/rest/v1/rpc/${name}`, { method: 'POST', as, body })
+export const listLinks = (k: Keys, token: string) => rpc<LinkCount[]>(k, 'my_links', {}, { token })
+/** False when there is no such link in this account. */
+export const saveLink = async (k: Keys, token: string, id: string, url: string, fresh: boolean) =>
+  (await rpc<boolean>(k, 'save_link', { p_id: id, p_url: url, p_new: fresh }, { token })) === true
+/** Where a counted link leads, or null. Adds one to today's number when `count` is set. */
+export const openLink = (k: Keys, id: string, count: boolean) => rpc<string | null>(k, 'open_link', { p_id: id, p_count: count }, 'site')

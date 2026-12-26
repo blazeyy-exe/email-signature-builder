@@ -47,7 +47,7 @@ export const OBJECTS = [
 
   design('Objects', 'Postcard', 'Message on the left, address and stamp on the right.', '1f3a4d e2583e b13c25 5fb3b3 ffd08a', { font: 'constantia', photo: 'monogram', shape: 'square', art: 'boat top 68 2b7a9b 1f5f7d ffb38a ffe08a' }, p =>
     p.box({ bg: '#fbf7ef', border: '1px solid #e2d9c6', pad: '16px 20px' }, () => p.stack(p.line(
-      p.cell({ pad: '0 20px 0 0', valign: 'middle' }, () => p.part({ identity: () => p.ident({ k: 1.2, css: 'font-style:italic;font-weight:normal;' }) }, 'identity', 'links', 'quote', 'button')),
+      p.cell({ pad: '0 20px 0 0', valign: 'middle' }, () => p.part({ identity: () => p.ident({ k: 1.2, room: 140, css: 'font-style:italic;font-weight:normal;' }) }, 'identity', 'links', 'quote', 'button')),
       p.cell({ pad: '0 0 0 20px', css: 'border-left:1px solid #cfc4ad;' }, () => {
         const face = p.photo(p.ps(0.65))
         return p.stack((face && `<tr><td align="right">${p.box({ border: `2px dotted ${p.k.fill}`, pad: '4px' }, face)}</td></tr>`) + p.items().map((i, n) => p.row(i.html, n ? 3 : 8, `${p.css(13)}border-bottom:1px solid #cfc4ad;`)).join(''))

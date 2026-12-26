@@ -10,7 +10,7 @@ export const TYPE = [
 
   design('Type', 'Two Storeys', 'First name over last name, one light and one heavy.', '24123a ff6b6b c73a3a feca57 5f27cd', { font: 'gothic', links: 'outline', art: 'cubes bottom 34 24123a 5f27cd ff6b6b feca57', stage: 'tint 14 18' }, p => {
     const [first, last] = p.names()
-    const n = p.ns(1.55)
+    const n = p.snug(1.55, 142)
     const css = `font-family:${p.font.title};line-height:${Math.round(n * 1.08)}px;`
     const id = p.say(first, n, p.c.ink, css) + p.say(last, n, p.c.accent, css + 'font-weight:bold;') + p.say(role(p) + p.aside(), 13, undefined, '', 5)
     return p.columns([p.stack(id), p.stack(p.row(p.photo(p.ps(0.7))) + p.flow({ contact: 'stack' }, ['contact', 'links', 'quote', 'button']))], 18, 'bottom')

@@ -10,8 +10,8 @@ import { Monitor, Moon, Smartphone } from 'lucide-react'
 export type Device = 'desktop' | 'phone'
 /** A phone's screen in CSS px, and the edge drawn around it. */
 const PHONE = { w: 375, h: 720, bezel: 11 }
-/** A desktop message is laid out at least this wide, then shrunk to the column. */
-const DESKTOP_MIN = 680
+/** A desktop message is laid out at least this wide, then shrunk to the column: a 600px signature, the margins and a scrollbar. */
+const DESKTOP_MIN = 700
 
 function fitDevice(device: Device, box: { w: number; h: number }) {
   if (device === 'desktop') {
@@ -101,7 +101,7 @@ export function LivePreview({ html, sender, email, open, onPick, view, onView, s
           <button type="button" aria-pressed={view.device === 'desktop'} onClick={() => onView({ device: 'desktop' })}><Monitor /> Desktop</button>
           <button type="button" aria-pressed={view.device === 'phone'} onClick={() => onView({ device: 'phone' })}><Smartphone /> Phone</button>
         </div>
-        {sample && <span className="sample-badge">Sample words until you add yours</span>}
+        {sample && <span className="sample-badge">Sample person until you add your details</span>}
         <div className="preview-switches">
           <button type="button" className="icon-button" aria-pressed={view.dark} title="Dark mode (each mail app differs a little)" aria-label="Show in dark mode" onClick={() => onView({ dark: !view.dark })}><Moon /></button>
         </div>

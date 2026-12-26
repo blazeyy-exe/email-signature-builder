@@ -24,10 +24,14 @@ export const BANNER = [
       p.cell({ bg: p.k.soft, w: 112, pad: '16px 10px', align: 'center', valign: 'middle', mark: 'whole' }, () => p.stack(p.row(p.tile(8)) + p.row(p.photo(p.ps(0.8)), 10) + p.say(p.headline(), 15, p.c.ink, 'font-weight:bold;line-height:20px;', 10) + p.button(12))),
       p.cell({ pad: '6px 0 6px 20px', valign: 'middle' }, () => p.part({ identity: () => p.ident({ k: 1.1, role: 'two' }), contact: 'stack' }, 'identity', 'contact', 'links', 'quote'))))),
 
-  design('Banner', 'Split Banner', 'Half message, half action.', '1f1147 ff4d6d d01f45 ffb703 4cc9f0', { font: 'segoe', links: 'tiles', headline: 'New: the autumn catalogue', art: 'chevrons bottom 16 1f1147 ffb703 ffb703 ffb703', stage: 'fff5f7 12 16' }, p =>
-    p.stack(p.row(p.columns([p.part({ contact: 'two' }, 'identity', 'contact', 'links', 'quote'), p.photo()], 24)) + p.gap(14) + p.row(p.full(p.line(
-      p.cell({ bg: p.k.deep, pad: '16px 20px', valign: 'middle', w: '65%', mark: 'whole' }, () => p.stack(p.say(p.headline(), 17, p.c.ink, 'font-weight:bold;'))),
-      p.cell({ bg: p.k.fill, pad: '16px 18px', align: 'center', valign: 'middle', keep: true }, () => p.action() || p.signs('&#9658;', 3, [p.c.ink], 13))))))),
+  design('Banner', 'Split Banner', 'Your news on one side of a slant, the action on the other.', '0f3b3a f2a93b 8a5200 1b5e59 fff3dc', { font: 'gothic/segoe', photo: 'monogram', links: 'round', headline: 'The autumn catalogue is here', words: { kicker: ['Small line', 'What’s new'] }, art: 'chevrons@2 own 150x14 0f3b3a f2a93b f2a93b f2a93b', stage: 'fdf9f0 16 0' }, p => {
+    const slant = `background-image:linear-gradient(105deg,${p.k.deep} 17%,${p.k.fill} 17.5%);`
+    return p.full(
+      p.line(p.cell({ pad: '20px 24px 18px 22px', span: 2 }, () => p.columns([p.photo(), p.part({ identity: () => p.ident({ k: 1.15 }), contact: 'line' }, 'identity', 'contact', 'links', 'quote')], 18, 'middle'))),
+      p.line(
+        p.cell({ bg: p.k.deep, pad: '18px 8px 18px 24px', valign: 'middle', w: '66%', radius: '0 0 0 16px', mark: 'whole' }, () => p.stack(p.caps(p.word('kicker'), 10, p.read(p.k.fill)) + p.say(p.headline(), 19, p.c.ink, `font-family:${p.font.title};font-weight:bold;line-height:25px;`, 3) + p.row(p.art(), 9))),
+        p.cell({ bg: p.k.fill, pad: '18px 20px 18px 38px', align: 'center', valign: 'middle', radius: '0 0 16px 0', css: slant, keep: true }, () => p.action() || p.box({ bg: p.k.deep, w: 44, h: 44, radius: 22, align: 'center', valign: 'middle' }, () => `<span style="font-family:Arial,sans-serif;font-size:15px;line-height:44px;color:${p.c.ink};">&#9658;</span>`))))
+  }),
 
   design('Banner', 'Ticker', 'Your organization runs past on a thin band.', '120c2b 5b2eff 4a1fe0 d7ff3e ff5ca8', { font: 'black/segoe', links: 'round', headline: 'Now hiring', art: 'voice bottom 30 120c2b d7ff3e 8f6bff ff5ca8', stage: 'f7f4ff 12 16' }, p => {
     const text = `<span style="white-space:nowrap;">${p.on(p.k.deep, () => p.headline())}</span>`, plain = text.replace(/ data-[sf]="[^"]*"/g, '')

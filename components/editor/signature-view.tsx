@@ -11,7 +11,7 @@ export function SignatureView({ html, max = 1, wrap = 520, align = 'center', fix
   const [near, setNear] = useState(false)
   useEffect(() => {
     if (near || !host.current) return
-    const seen = new IntersectionObserver(e => e.some(i => i.isIntersecting) && setNear(true), { rootMargin: '500px' })
+    const seen = new IntersectionObserver(e => e.some(i => i.isIntersecting) && setNear(true), { rootMargin: '500px', scrollMargin: '500px' } as IntersectionObserverInit)
     seen.observe(host.current)
     return () => seen.disconnect()
   }, [near])
@@ -19,10 +19,11 @@ export function SignatureView({ html, max = 1, wrap = 520, align = 'center', fix
     const el = host.current
     if (!el || !near) return
     const root = el.shadowRoot ?? el.attachShadow({ mode: 'open' })
-    root.innerHTML = `<style>:host{all:initial;display:block;width:100%;height:100%}div{position:absolute;width:${fixed ? `${wrap}px` : 'max-content'};max-width:${wrap}px;transform-origin:0 0}</style><div>${html}</div>`
+    root.innerHTML = `<style>:host{all:initial;display:block;font-family:Arial,sans-serif;width:100%;height:100%}style+div{position:absolute;width:${fixed ? `${wrap}px` : 'max-content'};max-width:${wrap}px;transform-origin:0 0}</style><div>${html}</div>`
     const box = root.querySelector('div')!
     const fit = () => {
-      const [w, h] = [box.offsetWidth, box.offsetHeight]
+      // Long details can make a signature wider than its box; all of it is shown.
+      const [w, h] = [Math.max(box.offsetWidth, box.scrollWidth), box.offsetHeight]
       if (!w || !h || !el.clientWidth) return
       const scale = Math.min(max, el.clientWidth / w, el.clientHeight / h)
       box.style.transform = `translate(${align === 'center' ? (el.clientWidth - w * scale) / 2 : 0}px, ${(el.clientHeight - h * scale) / 2}px) scale(${scale})`

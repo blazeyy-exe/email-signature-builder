@@ -14,15 +14,18 @@ import { useStill } from './use-still'
 type Style = Group | 'All' | 'Picks'
 interface Filter { query: string; style: Style; hue: Hue | null }
 
+/** How many of the first designs a phone shows before asking for the rest. The stylesheet hides the others, so it has this number too. */
+const SHORT = 12
+
 /** The studio's filter stays as it was while other panels are open. */
 let kept: Filter = { query: '', style: 'All', hue: null }
 
-const nameOf = (s: Style) => (s === 'All' ? 'All styles' : s === 'Picks' ? 'Our picks' : STYLE_NAMES[s])
+const nameOf = (s: Style) => (s === 'All' ? 'All styles' : s === 'Picks' ? 'New' : STYLE_NAMES[s])
 
-function Card({ t, sample, still, selected, onPick, wrap, max }: {
-  t: TemplateManifest; sample: SignatureDoc; still: boolean; selected?: string; onPick: (id: string) => void; wrap: number; max: number
+function Card({ t, doc, still, selected, onPick, wrap, max }: {
+  t: TemplateManifest; doc: SignatureDoc; still: boolean; selected?: string; onPick: (id: string) => void; wrap: number; max: number
 }) {
-  const html = useMemo(() => renderSignature({ ...sample, template: t.id }, { icons: LOCAL_ICONS, bare: true, still }), [sample, still, t.id])
+  const html = useMemo(() => renderSignature(withSample({ ...doc, template: t.id }), { icons: LOCAL_ICONS, bare: true, still }), [doc, still, t.id])
   const on = selected === t.id
   return (
     <button type="button" className={`template-card ${on ? 'selected' : ''}`} aria-pressed={selected ? on : undefined} onClick={() => onPick(t.id)}>
@@ -47,9 +50,9 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
   const grid = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const jump = useRef(false)
+  const [whole, setWhole] = useState(false)
   const still = useStill()
   const query = useDeferredValue(filter.query)
-  const sample = useMemo(() => withSample(doc), [doc])
   const { style } = filter
   // With a palette of one's own every design has the same colours, so there is nothing to sort by.
   const recoloured = !!doc.palette
@@ -83,7 +86,10 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
     if (seen.current === shown) return
     seen.current = shown
     const top = grid.current!.getBoundingClientRect().top - bar.current!.getBoundingClientRect().bottom
-    if (top < 0) window.scrollBy({ top: top - 44, behavior: 'instant' })
+    // The studio's panel scrolls by itself, except on a phone.
+    const panel = grid.current!.closest('.editor')
+    const scroller = panel && getComputedStyle(panel).overflowY === 'auto' ? panel : window
+    if (top < 0) scroller.scrollBy({ top: top - 44, behavior: 'instant' })
   }, [shown])
 
   // After a surprise, the design it chose comes into view.
@@ -93,6 +99,12 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
     grid.current?.querySelector('.selected')?.scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' })
   }, [selected, still])
 
+  const short = style === 'Picks' && !whole && shown.length > SHORT
+  const showRest = () => {
+    setWhole(true)
+    // The button goes, so the keyboard carries on at the first design it brought.
+    requestAnimationFrame(() => (grid.current?.children[SHORT] as HTMLElement | undefined)?.focus({ preventScroll: true }))
+  }
   const others = shown.filter(t => t.id !== selected)
   const surprise = () => {
     jump.current = true
@@ -129,9 +141,10 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
         <span role="status">{shown.length === 1 ? '1 design' : `${shown.length} designs`}{recoloured && ', in the colours you chose'}</span>
         {active && <button type="button" onClick={clear}>Clear filters</button>}
       </div>
-      <div ref={grid} className="template-grid" role="group" aria-label="Designs">
-        {shown.map(t => <Card key={t.id} {...{ t, sample, still, selected, onPick, wrap, max }} />)}
+      <div ref={grid} className={`template-grid ${short ? 'short' : ''}`} role="group" aria-label="Designs">
+        {shown.map(t => <Card key={t.id} {...{ t, doc, still, selected, onPick, wrap, max }} />)}
       </div>
+      {short && <button type="button" className="button outline show-rest" onClick={showRest}>Show {shown.length - SHORT} more</button>}
       {!shown.length && (
         <div className="finder-none">
           <strong>No design matches that.</strong>

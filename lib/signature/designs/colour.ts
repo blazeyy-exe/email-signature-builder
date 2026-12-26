@@ -9,7 +9,7 @@ export const COLOUR = [
 
   design('Colour', 'Quadrant', 'Four blocks, each with one job.', '241132 ff6b4a c2410c 5b2a86 ffd23f', { font: 'din', photo: 'monogram', shape: 'square', links: 'tiles', art: 'tiles top 30' }, p =>
     p.stack(
-      p.line(p.cell({ bg: p.k.fill, pad: '18px 22px', valign: 'middle' }, () => p.part({ identity: () => p.ident({ role: 'two', roleColor: p.c.ink }) }, 'identity')), p.cell({ bg: p.k.second, pad: '14px 22px 18px 22px', valign: 'middle', keep: true }, () => p.part({ contact: 'stack' }, 'contact'))),
+      p.line(p.cell({ bg: p.k.fill, pad: '18px 22px', valign: 'middle' }, () => p.part({ identity: () => p.ident({ role: 'two', room: 128, roleColor: p.c.ink }) }, 'identity')), p.cell({ bg: p.k.second, pad: '14px 22px 18px 22px', valign: 'middle', keep: true }, () => p.part({ contact: 'stack' }, 'contact'))),
       p.line(p.cell({ bg: p.k.deep, pad: '8px 22px 18px 22px', valign: 'middle', keep: true }, () => p.part({}, 'links', 'quote', 'button')), p.cell({ bg: p.k.tint, align: 'center', valign: 'middle', pad: '14px', keep: true }, () => p.photo(p.ps(0.8)))))),
 
   design('Colour', 'Spruce', 'A deep green plate with your logo or initials on the left.', '06302b 10b981 047857 a7f3d0 fbbf24', { font: 'candara', photo: 'monogram', shape: 'rounded', links: 'outline', art: 'garden bottom 46 06302b 34d399 fbbf24 a7f3d0', stage: 'deep 14 0' }, p =>
@@ -18,12 +18,12 @@ export const COLOUR = [
 
   design('Colour', 'Duotone', 'You on one colour, how to reach you on another.', '1b1464 ff2e63 d61c4e 1b1464 08d9d6', { font: 'gothic', links: 'round', art: 'halftone bottom 24 0f0b45 ff2e63 08d9d6 ffe3ec' }, p =>
     p.stack(p.line(
-      p.cell({ bg: p.k.fill, pad: '22px 18px', valign: 'middle' }, () => p.stack(p.row(p.photo(p.ps(0.8))) + (p.photo() && p.gap(10)) + p.ident({ k: 1.1, role: 'two', roleColor: p.c.ink }))),
-      p.cell({ bg: p.k.deep, pad: '16px 20px 22px 18px', valign: 'middle' }, () => p.part({ contact: 'stack' }, 'contact', 'links', 'quote', 'button'))))),
+      p.cell({ bg: p.k.fill, pad: '22px 18px', valign: 'middle' }, () => p.stack(p.row(p.photo(p.ps(0.8))) + (p.photo() && p.gap(10)) + p.ident({ k: 1.1, room: 128, role: 'two', roleColor: p.c.ink }))),
+      p.cell({ bg: p.k.deep, pad: '16px 18px 22px 18px', valign: 'middle' }, () => p.part({ contact: 'stack' }, 'contact', 'links', 'quote', 'button'))))),
 
   design('Colour', 'Tricolour', 'Three blocks in a row: who, where, follow.', '1d1a39 ffb703 9a5b00 fb5607 8338ec', { font: 'gill', links: 'round', art: 'memphis top 32 1d1a39 ffb703 fb5607 a06bff' }, p =>
     p.stack(p.line(
-      p.cell({ bg: p.k.fill, pad: '16px 12px' }, () => p.stack(p.row(p.photo(p.ps(0.7))) + p.caps('Who', 9, undefined, p.photo() ? 8 : 0) + p.ident({ k: 0.9, role: 'two' }))),
+      p.cell({ bg: p.k.fill, pad: '16px 12px' }, () => p.stack(p.row(p.photo(p.ps(0.7))) + p.caps('Who', 9, undefined, p.photo() ? 8 : 0) + p.ident({ k: 0.9, room: 104, role: 'two' }))),
       p.cell({ bg: p.k.second, pad: '16px 12px' }, () => { const c = p.contact('stack'); return c && p.stack(p.caps('Reach', 9) + c) }),
       p.cell({ bg: p.k.third, pad: '16px 12px' }, () => { const l = p.socials(); return l.length ? p.stack(p.caps('Follow', 9) + l.map((i, n) => p.say(i.html, 13, undefined, '', n ? 2 : 8)).join('')) : '' })))),
 

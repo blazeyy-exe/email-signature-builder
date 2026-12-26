@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import Link from 'next/link'
 import { ArrowRight, Check, MoveHorizontal } from 'lucide-react'
 import { PALETTES } from '@/lib/signature/brand'
-import { sectionOf } from '@/lib/signature/doc'
+import { sectionOf, withSample } from '@/lib/signature/doc'
 import { TEMPLATES } from '@/lib/signature/registry'
 import { LOCAL_ICONS, renderSignature } from '@/lib/signature/render'
 import type { SignatureDoc } from '@/lib/signature/types'
@@ -36,12 +36,16 @@ function useSeen<T extends Element>(share: number) {
 
 const wideOf = (id: string) => TEMPLATES.find(t => t.id === id)?.wide
 
-function Drawn({ doc, template, max = 1 }: { doc: SignatureDoc; template: string; max?: number }) {
+/** `phone` lays it out at a phone's width, where the columns of a wide design stack. */
+function Drawn({ doc, template, max = 1, phone }: { doc: SignatureDoc; template: string; max?: number; phone?: boolean }) {
   const still = useStill()
-  const html = useMemo(() => renderSignature({ ...doc, template }, { icons: LOCAL_ICONS, bare: true, still }), [doc, template, still])
+  const html = useMemo(() => renderSignature(withSample({ ...doc, template }), { icons: LOCAL_ICONS, bare: true, still }), [doc, template, still])
   const wide = wideOf(template)
-  return <SignatureView html={html} align="left" wrap={wide ?? 520} fixed={!!wide} max={max} />
+  return <SignatureView html={html} align={phone ? undefined : 'left'} wrap={phone ? 330 : wide ?? 520} fixed={phone || !!wide} max={max} />
 }
+
+/** Which design each section shows. */
+const IN = { before: 'sticker-sheet', after: 'humanoid', recolour: 'shutter', phone: 'personal-best', inbox: 'sunny-side' }
 
 /**
  * The two wipes. Each covers part of the scroll through the section (0 to 1), and moves
@@ -59,7 +63,9 @@ const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(
  * The page holds still here while a plain signature is wiped into designed ones, by
  * scrolling or by dragging a handle. Dragging scrolls the page, so the two always agree.
  */
-export function Versus({ doc, onPick }: { doc: SignatureDoc; onPick: (template: string) => void }) {
+export function Versus({ doc: blank, onPick }: { doc: SignatureDoc; onPick: (template: string) => void }) {
+  // The same person in all three.
+  const doc = useMemo(() => withSample({ ...blank, template: IN.before }), [blank])
   const ref = useRef<HTMLElement>(null)
   const handles = useRef<(HTMLDivElement | null)[]>([])
   const held = useRef<number | null>(null)
@@ -158,13 +164,13 @@ export function Versus({ doc, onPick }: { doc: SignatureDoc; onPick: (template: 
         </div>
         <div className="world bright">
           <h2>This is how yours could.</h2>
-          <div className="world-letter">{letter}<div className="world-sig"><Drawn doc={doc} template="bento" max={1.3} /></div></div>
+          <div className="world-letter">{letter}<div className="world-sig"><Drawn doc={doc} template={IN.before} max={1.3} /></div></div>
           <p className="world-note">Same words. Now they see who you are.</p>
         </div>
         <div className="world deep">
           <h2>Or like this. It’s your call.</h2>
-          <div className="world-letter">{letter}<div className="world-sig"><Drawn doc={doc} template="spectrum" max={1.3} /></div></div>
-          <p className="world-note"><button type="button" className="button light" onClick={() => onPick('spectrum')}>Start with this one <ArrowRight /></button></p>
+          <div className="world-letter">{letter}<div className="world-sig"><Drawn doc={doc} template={IN.after} max={1.3} /></div></div>
+          <p className="world-note"><button type="button" className="button light" onClick={() => onPick(IN.after)}>Start with this one <ArrowRight /></button></p>
         </div>
         {WIPES.map((w, i) => (
           <div key={w.name} ref={el => { handles.current[i] = el }} className={`wipe ${w.name}`}
@@ -198,7 +204,7 @@ export function Recolour({ doc }: { doc: SignatureDoc }) {
         </div>
       </div>
       <div className="recolour-stage" style={{ background: palette.ink }}>
-        <div className="recolour-card"><Drawn doc={dyed} template="archway" max={1.2} /></div>
+        <div className="recolour-card"><Drawn doc={dyed} template={IN.recolour} max={1.2} /></div>
         <b aria-live="polite">{palette.name}</b>
       </div>
     </section>
@@ -209,10 +215,12 @@ export function Recolour({ doc }: { doc: SignatureDoc }) {
 export function Lands({ doc }: { doc: SignatureDoc }) {
   const still = useStill()
   const [dark, blocked] = useMemo(() => {
-    const own = { ...doc, template: 'diagonal' }
-    return [renderSignature(own, { icons: LOCAL_ICONS, bare: true, still, dark: true }), renderSignature(own, { icons: LOCAL_ICONS, bare: true, still, noImages: true })]
+    const own = withSample({ ...doc, template: IN.inbox })
+    // Without a photo the initials stand in as real text, which arrives whether pictures do or not.
+    const plain = { ...own, photo: { ...own.photo, url: '', sample: undefined } }
+    return [renderSignature(own, { icons: LOCAL_ICONS, bare: true, still, dark: true }), renderSignature(plain, { icons: LOCAL_ICONS, bare: true, still, noImages: true })]
   }, [doc, still])
-  const wide = wideOf('diagonal')
+  const wide = wideOf(IN.inbox)
   return (
     <section className="lands" aria-labelledby="lands-title">
       <h2 id="lands-title">Made for awkward inboxes.</h2>
@@ -220,7 +228,7 @@ export function Lands({ doc }: { doc: SignatureDoc }) {
       <div className="lands-grid">
         <article className="land phone">
           <div><h3>On a small phone</h3><p>Every design is checked at phone width, so nothing is cut off.</p></div>
-          <div className="land-phone"><p>Hi Sam,</p><p>See you on Thursday.</p><div className="land-view"><Drawn doc={doc} template="boarding-pass" /></div></div>
+          <div className="land-phone"><p>Hi Sam,</p><p>See you on Thursday.</p><div className="land-view"><Drawn doc={doc} template={IN.phone} phone /></div></div>
         </article>
         <article className="land dark">
           <div><h3>In dark mode</h3><p>Colours hold up on a black background.</p></div>
@@ -256,6 +264,7 @@ export function SiteFooter({ onStart }: { onStart: () => void }) {
               <Link href="/#install">How to add it</Link>
               <Link href="/builder">Open the studio</Link>
               <Link href="/privacy">Privacy</Link>
+              <Link href="/terms">Terms</Link>
             </nav>
           </div>
           <p ref={name} className={`signed ${signed ? 'written' : ''}`}>

@@ -7,6 +7,7 @@ import { Brand } from '@/components/landing'
 import { ContentPanel } from '@/components/editor/content-panel'
 import { BrandPanel, TemplatePanel } from '@/components/editor/design-panels'
 import { freshBanner } from '@/components/editor/banner-box'
+import { useClicks } from '@/components/editor/click-counts'
 import { NewSignature } from '@/components/editor/new-signature'
 import { CopiedDialog, ExportPanel } from '@/components/editor/export-panel'
 import { LivePreview, type Device } from '@/components/editor/live-preview'
@@ -14,7 +15,7 @@ import { useStill } from '@/components/editor/use-still'
 import { Switcher } from '@/components/editor/switcher'
 import { fingerprint, isBlank, newDoc, newId, runChecks, sectionOf, withSample } from '@/lib/signature/doc'
 import { getTemplate } from '@/lib/signature/registry'
-import { ICON_HOST, LOCAL_ICONS, plainText, renderSignature, webUrl } from '@/lib/signature/render'
+import { ICON_HOST, linkUrl, LOCAL_ICONS, plainText, renderSignature, webUrl } from '@/lib/signature/render'
 import { useSignatures } from '@/lib/signature/store'
 import { useAccount } from '@/lib/account/use-account'
 import { AccountMenu, savedWords } from '@/components/account/account-menu'
@@ -38,7 +39,7 @@ function useMinWidth(html: string) {
     const t = setTimeout(() => {
       const host = document.createElement('div')
       host.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden'
-      host.attachShadow({ mode: 'open' }).innerHTML = `<style>:host{all:initial}div{width:min-content}</style><div>${html}</div>`
+      host.attachShadow({ mode: 'open' }).innerHTML = `<style>:host{all:initial}style+div{width:min-content}</style><div>${html}</div>`
       document.body.append(host)
       setWidth((host.shadowRoot!.querySelector('div') as HTMLElement).offsetWidth)
       host.remove()
@@ -49,12 +50,13 @@ function useMinWidth(html: string) {
 }
 
 /** Whether the icons and artwork a sent signature points to can be reached. Unknown until tried. */
-function useIconsOnline(needed: boolean, art: string) {
+function useIconsOnline(needed: boolean, art: string, chat: boolean) {
   const [online, setOnline] = useState<boolean | null>(null)
   useEffect(() => {
     if (!needed) return
-    let left = 2, stale = false
-    const probes = ['in-w', `m/${art}`].map(file => {
+    const files = ['in-w', `m/${art}`, ...(chat ? ['wa-w'] : [])]
+    let left = files.length, stale = false
+    const probes = files.map(file => {
       const probe = new Image()
       probe.onload = () => { if (!stale && --left === 0) setOnline(true) }
       probe.onerror = () => { if (!stale) setOnline(false) }
@@ -62,7 +64,7 @@ function useIconsOnline(needed: boolean, art: string) {
       return probe
     })
     return () => { stale = true; probes.length = 0 }
-  }, [needed, art])
+  }, [needed, art, chat])
   return online
 }
 
@@ -98,7 +100,7 @@ export default function SignatureStudio() {
   const previewHtml = useMemo(() => renderSignature(withSample(doc), { mark: true, icons: LOCAL_ICONS, still, dark: view.dark, banner: freshBanner(doc) }), [doc, still, view.dark])
   const minWidth = useMinWidth(html)
   const hasIcons = html.includes(ICON_HOST)
-  const iconsMissing = useIconsOnline(hasIcons, doc.template) === false && hasIcons
+  const iconsMissing = useIconsOnline(hasIcons, manifest.art?.file ?? 'bento', html.includes('/wa-')) === false && hasIcons
   const checks = useMemo(() => [
     ...runChecks(doc, html, blank ? null : minWidth),
     ...(hasIcons ? [{ id: 'icons', label: 'Icons and artwork are online', problem: 'Icons and artwork are not online', ok: !iconsMissing, detail: 'Mail would show letters for icons and no artwork. Publish the public/i folder, then copy again.' }] : []),
@@ -132,6 +134,7 @@ export default function SignatureStudio() {
   }, [justCopied])
   const notify = useCallback((message: string, error?: boolean) => setToast({ message, error }), [])
   const account = useAccount(signatures, notify)
+  const clicks = useClicks(doc, patch, account.status)
   const [login, setLogin] = useState(false)
   const canLogIn = account.status === 'out'
   // The account brought signatures along: the empty start is no longer needed.
@@ -199,9 +202,9 @@ export default function SignatureStudio() {
     { done: !!identity.title.trim(), hint: 'add your role', go: ['identity', 'identity-title'] },
     { done: !!identity.organization.trim(), hint: 'add your organization', go: ['identity', 'identity-organization'] },
     { done: has('Email'), hint: 'add an email address', go: ['contact', `contact-${items.find(i => i.kind === 'Email')?.id}`] },
-    { done: has('Phone', 'Mobile', 'Website'), hint: 'add a phone number or website', go: ['contact', `contact-${items.find(i => i.kind === 'Phone')?.id}`] },
+    { done: has('Phone', 'Mobile', 'WhatsApp', 'Website'), hint: 'add a phone number or website', go: ['contact', `contact-${items.find(i => i.kind === 'Phone')?.id}`] },
     ...(manifest.photo !== 'none' ? [{ done: !!webUrl(doc.photo.url), hint: 'add a photo', go: ['photo', 'photo-url'] }] : []),
-    { done: !!sectionOf(doc, 'links')?.content.items.some(l => webUrl(l.url)), hint: 'add a social link', go: ['links'] },
+    { done: !!sectionOf(doc, 'links')?.content.items.some(l => linkUrl(l)), hint: 'add a social link', go: ['links'] },
   ]
   const strength = Math.round((steps.filter(c => c.done).length / steps.length) * 100)
   const next = steps.find(s => !s.done)
@@ -218,7 +221,7 @@ export default function SignatureStudio() {
         <Brand onClick={() => router.push('/')} />
         <Switcher docs={docs} active={doc} onOpen={open}
           onAdd={() => setStarter(isBlank(doc) ? { base: doc, first: true } : { base: newDoc(`Signature ${docs.length + 1}`) })}
-          onDuplicate={() => add({ ...doc, id: newId(), label: `${doc.label} copy`.slice(0, 40), copied: undefined })}
+          onDuplicate={() => add({ ...doc, id: newId(), label: `${doc.label} copy`.slice(0, 40), copied: undefined, counts: undefined })}
           onRename={label => patch(doc.id, { label })}
           onRemove={() => { if (confirm(`Delete “${doc.label || 'Untitled'}”? This cannot be undone.`)) remove(doc.id) }} />
         <div className="top-actions">
@@ -250,13 +253,13 @@ export default function SignatureStudio() {
           </div>
         </aside>
 
-        <section className="editor" aria-labelledby="panel-title">
+        <section key={`${tab}-${doc.id}`} className="editor" aria-labelledby="panel-title">
           <div className="editor-header">
             <h2 id="panel-title">{current.label}</h2>
             {current.about && <p className="helper">{current.about}</p>}
           </div>
-          <div key={`${tab}-${doc.id}`} className="stage">
-            {tab === 'content' && <ContentPanel doc={doc} edit={edit} onPictureDeleted={dropPicture} openId={openId} onOpen={setOpenId} onLogin={canLogIn ? () => setLogin(true) : undefined} />}
+          <div className="stage">
+            {tab === 'content' && <ContentPanel clicks={clicks} doc={doc} edit={edit} onPictureDeleted={dropPicture} openId={openId} onOpen={setOpenId} onLogin={canLogIn ? () => setLogin(true) : undefined} />}
             {tab === 'template' && <TemplatePanel doc={doc} edit={edit} />}
             {tab === 'brand' && <BrandPanel doc={doc} edit={edit} />}
             {tab === 'export' && <ExportPanel doc={doc} html={html} checks={checks} blank={blank} outdated={outdated} justCopied={justCopied} onGo={goTo} onCopy={copy} onImport={d => { add(d); notify(`Opened “${d.label}”`) }} notify={notify} account={account.status} onLogin={() => setLogin(true)} />}

@@ -4,9 +4,10 @@
  */
 import { DARK_PAGE, blocksFor, colorsFor, colorsOn, fontsFor, type Blocks, type Colors } from './brand'
 import { mix, onColor, readable } from './color'
+import { FIT } from './fit'
 import { isJoined, letters, mirror, readsRtl, unspaced } from './mirror'
 import { getTemplate, readSettings } from './registry'
-import type { ContactItem, LinkStyle, PhotoShape, Platform, Section, SectionContent, SectionType, SettingValues, SignatureDoc, TemplateManifest } from './types'
+import type { ContactItem, CountSlot, FormatKey, LinkItem, LinkStyle, PhotoShape, Platform, Section, SectionContent, SectionType, SettingValues, SignatureDoc, TemplateManifest } from './types'
 
 export interface RenderOptions {
   /** Preview only: names each part, so a click on it opens its fields. Never copied. */
@@ -31,10 +32,17 @@ export const LOCAL_ICONS = '/i/'
 /** Where "Made with" leads. next.config.mjs fills it in while building; empty when the site has no public address yet. */
 export const HOME = process.env.NEXT_PUBLIC_HOME || ''
 /** Each site's file, and the colour it is known by. */
-export const LOGO: Record<Platform, [file: string, color?: string]> = { LinkedIn: ['in', '#0a66c2'], GitHub: ['gh', '#24292f'], Instagram: ['ig', '#e1306c'], Facebook: ['f', '#0866ff'], X: ['x', '#0f1419'], YouTube: ['yt', '#ff0000'], TikTok: ['tt', '#111111'], Threads: ['th', '#101010'], Behance: ['be', '#1769ff'], Dribbble: ['dr', '#ea4c89'], Website: ['web'] }
-const SIGN: Record<ContactItem['kind'], string> = { Email: 'mail', Phone: 'tel', Mobile: 'mob', Website: 'web', Address: 'pin', Other: 'etc' }
+export const LOGO: Record<Platform, [file: string, color?: string]> = { LinkedIn: ['in', '#0a66c2'], GitHub: ['gh', '#24292f'], Instagram: ['ig', '#e1306c'], Facebook: ['f', '#0866ff'], X: ['x', '#0f1419'], YouTube: ['yt', '#ff0000'], TikTok: ['tt', '#111111'], Threads: ['th', '#101010'], Behance: ['be', '#1769ff'], Dribbble: ['dr', '#ea4c89'], WhatsApp: ['wa', '#1da851'], Website: ['web'] }
+const SIGN: Record<ContactItem['kind'], string> = { Email: 'mail', Phone: 'tel', Mobile: 'mob', WhatsApp: 'wa', Website: 'web', Address: 'pin', Other: 'etc' }
 
 export const esc = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+/** A long address may turn to a second line before its "@" or a dot, rather than in the middle of a word. Its ending stays with what is before it while that is short. */
+const breakable = (v: string) => {
+  if (v.length <= 18) return esc(v)
+  const [local, domain] = v.includes('@') ? v.split('@') : ['', v]
+  const parts = (s: string, room: number) => (s.length > room ? esc(s).replace(/(?!^)\.(?=[^.]{2})/g, '<wbr>.') : esc(s))
+  return local ? `${parts(local, 14)}<wbr>@${parts(domain, 18)}` : parts(domain, 18)
+}
 const lines = (v: string) => esc(v.trim()).replace(/\r?\n/g, '<br>')
 
 /** A web address as typed ("example.com" too), or empty when it is not one. */
@@ -49,15 +57,58 @@ export function webUrl(value: string): string {
     return ''
   }
 }
+/** A WhatsApp number with its country code, or an address on its site, as a link that opens the chat. Empty when it is neither. */
+export function whatsapp(value: string): string {
+  const v = value.trim()
+  if (/^(https?:\/\/)?([a-z]+\.)?(wa\.me|whatsapp\.com)\//i.test(v)) return webUrl(v)
+  const number = /^(?:\+|00)([1-9]\d{7,14})$/.exec(v.replace(/\(0\)/, '').replace(/[\s().\-\u2010-\u2015]/g, ''))?.[1]
+  return number ? `https://wa.me/${number}` : ''
+}
+/** Where a social link leads, or empty while it is not complete. */
+export const linkUrl = ({ platform, url }: Pick<LinkItem, 'platform' | 'url'>) => (platform === 'WhatsApp' ? whatsapp(url) : webUrl(url))
+/** Where a counted link leads: through this site, once this site knows the address. */
+const counted = (doc: SignatureDoc, slot: CountSlot, href: string) => {
+  const c = doc.counts?.[slot]
+  return HOME && c?.on && c.url === href ? `${HOME.replace(/\/+$/, '')}/go/${c.id}` : href
+}
+/** The buttons that have both words and an address. */
+export function buttonsOf(doc: SignatureDoc) {
+  const s = doc.sections.find(s => s.type === 'button')
+  if (!s?.visible) return []
+  const { second, ...first } = s.content
+  return ([['button', first], ['second', second]] as const).flatMap(([slot, b]) => {
+    const href = b ? webUrl(b.url) || mailto(b.url) : ''
+    return b?.label.trim() && href ? [{ slot, label: b.label.trim(), href: counted(doc, slot, href) }] : []
+  })
+}
 const mailto = (v: string) => (/^mailto:/i.test(v.trim()) ? v.trim() : '')
 const displayUrl = (v: string) => v.trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
 
-const TILE: Record<Platform, string> = { LinkedIn: 'in', GitHub: 'gh', Instagram: 'ig', Facebook: 'f', X: 'X', YouTube: 'yt', TikTok: 'tt', Threads: '@', Behance: 'be', Dribbble: 'dr', Website: 'w' }
-const LETTER: Record<ContactItem['kind'], string> = { Email: 'E', Phone: 'P', Mobile: 'M', Website: 'W', Address: 'A', Other: '' }
+const TILE: Record<Platform, string> = { LinkedIn: 'in', GitHub: 'gh', Instagram: 'ig', Facebook: 'f', X: 'X', YouTube: 'yt', TikTok: 'tt', Threads: '@', Behance: 'be', Dribbble: 'dr', WhatsApp: 'wa', Website: 'w' }
+const LETTER: Record<ContactItem['kind'], string> = { Email: 'E', Phone: 'P', Mobile: 'M', WhatsApp: 'WA', Website: 'W', Address: 'A', Other: '' }
 const SPACING = { compact: 0.6, regular: 1, airy: 1.5 }
 
 const table = (rows: string, attrs = '') => `<table cellpadding="0" cellspacing="0" role="none"${attrs}>${rows}</table>`
+
+/**
+ * Columns that fill a wide card to the last pixel narrow with it, so a message
+ * a little narrower does not drop one of them. On a phone they keep their own
+ * widths and stack, as they do where `min` is not known.
+ */
+const supple = (html: string) => {
+  const starts: number[] = []
+  let depth = 0, end = 0
+  for (const m of html.matchAll(/<(\/?)table\b/g)) {
+    if (m[1]) { if (--depth === 0) end = m.index + 8 } else if (depth++ === 0) { if (m.index !== end) return html; starts.push(m.index) }
+  }
+  if (starts.length < 2 || end !== html.length) return html
+  const parts = starts.map((at, i) => html.slice(at, starts[i + 1]))
+  const widths = parts.map(t => Number(/^<table[^>]* align="left" width="(\d+)" style="display:inline-table;float:none;vertical-align:\w+;width:\1px;/.exec(t)?.[1]))
+  const sum = widths.reduce((a, w) => a + w, 0)
+  if (!(sum > 560 && sum <= 600)) return html
+  return parts.map((t, i) => t.replace(`;width:${widths[i]}px;`, all => `${all}width:min(${widths[i]}px,max(${Math.floor((widths[i] / sum) * 10000) / 100}%,(540px - 100%)*999));`)).join('')
+}
 
 type ContactLook = 'line' | 'stack' | 'letters' | 'labels' | 'two' | 'badges' | 'caps'
 export interface Look {
@@ -86,6 +137,8 @@ export interface Box {
 export interface Ident {
   /** Times the name size chosen. */
   k?: number
+  /** Px its longest word may take, where a long one would push the signature past a phone's edge. */
+  room?: number
   css?: string; color?: string
   role?: 'line' | 'two' | 'caps' | 'none'
   roleColor?: string; join?: string
@@ -117,6 +170,7 @@ export class Pen {
     this.font = fontsFor(doc.fontPair, this.t.fonts)
     this.s = readSettings(this.t, doc.templateSettings[this.t.id])
     this.density = SPACING[doc.style.spacing]
+    if (doc.style.align) this.align = ` align="${doc.style.align}"`
     const who = doc.sections.find(s => s.type === 'identity')?.content
     this.rtl = !!who && !!(who.title.trim() || who.organization.trim()) && [who.name, who.title, who.organization].filter(v => v.trim()).every(readsRtl)
   }
@@ -146,21 +200,22 @@ export class Pen {
     const a = this.t.art!
     this.drawn.add('art')
     const w = o.w ?? a.w, h = o.h ?? a.h
-    if (this.o.noImages) return ''
+    if (this.o.noImages || this.doc.style.noArt) return ''
     // As wide as its cell, yet asking for little, so it never widens a narrow signature.
     const size = o.fill ? `width:120px;min-width:100%;height:${h}px;object-fit:cover;` : `width:${w}px;max-width:100%;height:auto;`
-    return `<img${this.mark('whole')} src="${this.o.icons ?? ICON_HOST}m/${this.t.id}${this.doc.palette ? '-n' : ''}.${this.o.still || this.doc.style.still ? 'png' : 'gif'}" alt="" width="${o.fill ? 320 : w}" height="${h}"${this.o.icons ? ' loading="lazy"' : ''} style="display:block;${size}${o.radius ? `border-radius:${o.radius};` : ''}" />`
+    return `<img${this.mark('art')} src="${this.o.icons ?? ICON_HOST}m/${a.file}${this.doc.palette ? '-n' : ''}.${this.o.still || this.doc.style.still ? 'png' : 'gif'}" alt="" width="${o.fill ? 320 : w}" height="${h}"${this.o.icons ? ' loading="lazy"' : ''} style="display:block;${size}${o.radius ? `border-radius:${o.radius};` : ''}" />`
   }
   /** The artwork on a small block of its own. */
   tile = (radius: number | string = 0) => this.box({ bg: this.artBack, radius, css: 'font-size:0;line-height:0;' }, () => this.art({ radius: typeof radius === 'number' ? `${radius}px` : radius }))
   /** The artwork as a row right across. */
   artRow(o: { h?: number; radius?: string; top?: number } = {}) {
+    if (this.doc.style.noArt) { this.drawn.add('art'); return '' }
     const h = o.h ?? this.t.art!.h, r = o.radius ? `border-radius:${o.radius};` : ''
     return `${o.top ? this.gap(o.top) : ''}<tr><td bgcolor="${this.artBack}" style="${r}font-size:0;line-height:0;">${this.art({ fill: true, ...o }) || '&nbsp;'}</td></tr>`
   }
   /** Lays the card under a finished design and sets the artwork along its edge. */
   staged(body: string, back: string | undefined) {
-    const s = this.t.stage, a = this.drawn.has('art') ? undefined : this.t.art
+    const s = this.t.stage, a = this.drawn.has('art') || this.doc.style.noArt ? undefined : this.t.art
     if (!s && !a) return body
     const r = s?.radius ?? 0, px = (on: boolean) => (on && r ? `${r}px` : '0')
     const place = a?.place, joined = place && !a.gap
@@ -191,8 +246,9 @@ export class Pen {
   }
   /** Any colour, moved until it reads as text here. */
   read = (color: string) => readable(color, onColor(this.back), this.back)
-  /** Draws with every line centred, or set to the right. */
+  /** Draws with every line centred, or set to the right, unless a side was chosen for the whole signature. */
   aligned(side: 'center' | 'right' | 'left', draw: () => string) {
+    if (this.doc.style.align) return draw()
     const before = this.align
     this.align = side === 'left' ? '' : ` align="${side}"`
     try { return draw() } finally { this.align = before }
@@ -235,11 +291,28 @@ export class Pen {
   /** A photo or name size, times `k`. */
   ps = (k: number) => Math.round(this.doc.style.photoSize * k)
   ns = (k: number) => Math.round(this.doc.style.nameSize * k)
+  /** A name size, times `k`, that keeps the name's longest word within `room` px. */
+  snug = (k: number, room: number) => {
+    const words = (this.section('identity')?.content.name.trim() || 'Your name').split(/\s+/)
+    return Math.max(13, Math.min(this.ns(k), Math.floor(room / (0.6 * Math.max(...words.map(w => [...w].length))))))
+  }
+
+  /** What was chosen for one piece of writing, laid over the design's own look. A colour is moved until it reads here. */
+  private worn(key: FormatKey) {
+    const f = this.doc.formats?.[key]
+    if (!f) return ''
+    const css = (f.bold === undefined ? '' : `font-weight:${f.bold ? 'bold' : 'normal'};`) + (f.italic === undefined ? '' : `font-style:${f.italic ? 'italic' : 'normal'};`) + (f.underline ? 'text-decoration:underline;' : '') +
+      (f.size && key !== 'contact' ? `font-size:${f.size}%;line-height:1.3;` : '') + (f.color ? `color:${this.read(f.color)};` : '')
+    return css && ` style="${css}"`
+  }
+  private dressed = (key: FormatKey, html: string) => { const css = this.worn(key); return css ? `<span${css}>${html}</span>` : html }
+  /** The side chosen for one piece of writing. */
+  private keeps = (key: FormatKey) => { const side = this.doc.formats?.[key]?.align; return side ? ` align="${side}"` : '' }
 
   /** One of the identity fields as marked text, or empty. */
   field(key: 'name' | 'title' | 'organization') {
     const v = this.section('identity')?.content[key].trim() || (key === 'name' ? 'Your name' : '')
-    return v && `<span${this.mark('identity', `identity-${key}`)}>${esc(v)}</span>`
+    return v && `<span${this.mark('identity', `identity-${key}`)}${this.worn(key)}>${esc(v)}</span>`
   }
   aside() {
     const pronouns = this.section('identity')?.content.pronouns.trim()
@@ -249,12 +322,12 @@ export class Pen {
   names(): [string, string] {
     const parts = (this.section('identity')?.content.name.trim() || 'Your name').split(/\s+/)
     const last = parts.length > 1 ? parts.pop()! : ''
-    const m = (v: string) => v && `<span${this.mark('identity', 'identity-name')}>${esc(v)}</span>`
+    const m = (v: string) => v && `<span${this.mark('identity', 'identity-name')}${this.worn('name')}>${esc(v)}</span>`
     return [m(parts.join(' ')), m(last)]
   }
   ident(o: Ident = {}) {
     const color = o.roleColor ?? this.c.muted
-    const name = this.name(this.ns((o.k ?? 1) * 1.14), `font-weight:bold;color:${o.color ?? this.c.ink};${o.css ?? ''}`)
+    const name = this.name(this.snug((o.k ?? 1) * 1.14, o.room ?? Infinity), `font-weight:bold;color:${o.color ?? this.c.ink};${o.css ?? ''}`)
     if (o.role === 'none') return name
     if (o.role === 'two') return name + this.say(this.field('title'), 13, o.roleColor ?? this.c.accent, 'font-weight:bold;', 2) + this.say(this.field('organization'), 13, this.c.ink, 'font-weight:bold;')
     const joined = [this.field('title'), this.field('organization')].filter(Boolean).join(o.join ?? (o.role === 'caps' ? ' &nbsp;&middot;&nbsp; ' : ', '))
@@ -267,14 +340,18 @@ export class Pen {
   /** Contact details, ready to place. */
   items() {
     this.drawn.add('contact')
-    return (this.section('contact')?.content.items ?? []).filter(i => i.value.trim())
-      .map(i => ({ kind: i.kind, letter: LETTER[i.kind] || '+', html: this.wrap(this.mark('contact', `contact-${i.id}`), this.contactValue(i)) }))
+    const items = (this.section('contact')?.content.items ?? []).filter(i => i.value.trim())
+    // An address a little too long for the design's column makes all the details a little smaller, so it stays on one line.
+    const room = FIT[this.t.id], longest = Math.max(0, ...items.filter(i => i.kind === 'Email' || i.kind === 'Website').map(i => (i.kind === 'Website' ? displayUrl(i.value) : i.value.trim()).length))
+    const chosen = this.doc.formats?.contact?.size ?? 100
+    const size = room && longest * chosen > room * 100 ? Math.min(chosen, Math.max(86, Math.floor((room / longest) * 100))) : chosen
+    return items.map(i => ({ kind: i.kind, letter: LETTER[i.kind] || '+', html: this.wrap(`${this.mark('contact', `contact-${i.id}`)}${size !== 100 ? ` style="font-size:${size}%;"` : ''}`, this.contactValue(i)) }))
   }
   /** Social links, ready to place. */
   socials(color = this.c.link) {
     this.drawn.add('links')
-    return (this.section('links')?.content.items ?? []).filter(i => webUrl(i.url))
-      .map(i => ({ platform: i.platform, short: TILE[i.platform], href: esc(webUrl(i.url)), mark: this.mark('links', `links-${i.id}`), html: this.wrap(this.mark('links', `links-${i.id}`), this.link(webUrl(i.url), i.platform, color)) }))
+    return (this.section('links')?.content.items ?? []).filter(i => linkUrl(i))
+      .map(i => ({ platform: i.platform, short: TILE[i.platform], href: esc(linkUrl(i)), mark: this.mark('links', `links-${i.id}`), html: this.wrap(this.mark('links', `links-${i.id}`), this.link(linkUrl(i), i.platform, color)) }))
   }
   /** What a banner says: its own headline, else the tagline, else the organization. */
   headline() {
@@ -282,7 +359,7 @@ export class Pen {
     if (own) return `<span${this.mark('whole', 'setting-headline')}>${own}</span>`
     const quote = this.section('quote')?.content.text.trim()
     this.drawn.add('quote')
-    if (quote) return `<span${this.mark('quote', 'quote-text')}>${lines(quote)}</span>`
+    if (quote) return `<span${this.mark('quote', 'quote-text')}${this.worn('quote')}>${lines(quote)}</span>`
     const i = this.section('identity')?.content
     return `<span${this.mark('whole', 'setting-headline')}>${esc(i?.organization.trim() || i?.name.trim() || 'Your headline')}</span>`
   }
@@ -303,34 +380,31 @@ export class Pen {
       `font-family:${this.font.title};font-size:${size}px;line-height:${Math.round(size * 1.25)}px;${css}`)
   }
   role(join = ', ', css = this.css(14)) {
-    const { title, organization } = this.section('identity')?.content ?? { title: '', organization: '' }
-    const parts = [
-      title.trim() && `<span${this.mark('identity', 'identity-title')}>${esc(title.trim())}</span>`,
-      organization.trim() && `<span${this.mark('identity', 'identity-organization')}>${esc(organization.trim())}</span>`,
-    ].filter(Boolean)
-    return this.row(parts.join(join), 2, css)
+    return this.row([this.field('title'), this.field('organization')].filter(Boolean).join(join), 2, css)
   }
   /** Addresses and numbers run left to right in every language. */
-  contactValue = (i: ContactItem) => (this.rtl && i.kind !== 'Address' && i.kind !== 'Other' ? `<span dir="ltr">${this.valueOf(i)}</span>` : this.valueOf(i))
+  contactValue = (i: ContactItem) => this.dressed('contact', this.rtl && i.kind !== 'Address' && i.kind !== 'Other' ? `<span dir="ltr">${this.valueOf(i)}</span>` : this.valueOf(i))
   private valueOf(i: ContactItem) {
-    const v = i.value.trim()
-    if (i.kind === 'Email') return isEmail(v) ? this.link(`mailto:${v}`, esc(v)) : esc(v)
+    const v = i.value.trim(), own = this.doc.formats?.contact?.color, color = own && this.read(own)
+    // A number is read in one go, so it stays on one line.
+    const number = () => (v.length <= 24 ? esc(v).replace(/ /g, '&nbsp;') : esc(v))
+    if (i.kind === 'Email') return isEmail(v) ? this.link(`mailto:${v}`, breakable(v), color) : esc(v)
+    if (i.kind === 'WhatsApp') return whatsapp(v) ? this.link(whatsapp(v), /^[+0]/.test(v) ? number() : breakable(displayUrl(v)), color) : esc(v)
     if (i.kind === 'Phone' || i.kind === 'Mobile') {
       const digits = v.replace(/[^\d+]/g, '')
-      // A number is read in one go, so it stays on one line.
-      const shown = v.length <= 24 ? esc(v).replace(/ /g, '&nbsp;') : esc(v)
-      return digits.length > 4 ? this.link(`tel:${digits}`, shown, this.c.muted) : shown
+      return digits.length > 4 ? this.link(`tel:${digits}`, number(), color ?? this.c.muted) : number()
     }
-    if (i.kind === 'Website') return webUrl(v) ? this.link(webUrl(v), esc(displayUrl(v))) : esc(v)
+    if (i.kind === 'Website') return webUrl(v) ? this.link(webUrl(v), breakable(displayUrl(v)), color) : esc(v)
     return esc(v)
   }
   /** Beside a photo there is less room, and a phone has none to spare. */
-  wide = (look: ContactLook, narrow: ContactLook) => (this.t.photo !== 'none' && this.doc.photo.visible && webUrl(this.doc.photo.url) ? narrow : look)
+  wide = (look: ContactLook, narrow: ContactLook) => (this.t.photo !== 'none' && this.doc.photo.visible && this.face() ? narrow : look)
   contact(look: ContactLook, separator = '·') {
     this.drawn.add('contact')
     if (look === 'two') look = this.wide('two', 'stack')
     const items = (this.section('contact')?.content.items ?? []).filter(i => i.value.trim())
-    const one = (i: ContactItem) => `<span${this.mark('contact', `contact-${i.id}`)}>${this.contactValue(i)}</span>`
+    const size = this.doc.formats?.contact?.size
+    const one = (i: ContactItem) => `<span${this.mark('contact', `contact-${i.id}`)}${size ? ` style="font-size:${size}%;line-height:1.4;"` : ''}>${this.contactValue(i)}</span>`
     if (!items.length) return ''
     if (look === 'line') return this.row(items.map(one).join(` <span style="color:${this.c.accent};">&nbsp;${separator}&nbsp;</span> `), 8, this.css(13))
     if (look === 'stack') return items.map((i, n) => this.row(one(i), n ? 2 : 8, this.css(13))).join('')
@@ -350,12 +424,11 @@ export class Pen {
   }
   links(style: LinkStyle = this.doc.style.linkStyle ?? this.t.linkStyle, separator = '·') {
     this.drawn.add('links')
-    const items = (this.section('links')?.content.items ?? []).filter(i => webUrl(i.url))
+    const items = (this.section('links')?.content.items ?? []).filter(i => linkUrl(i))
     if (!items.length) return ''
-    const href = (url: string) => esc(webUrl(url))
     const marks = (id: string) => this.mark('links', `links-${id}`)
     if (style === 'text')
-      return this.row(items.map(i => `<span${marks(i.id)}>${this.link(webUrl(i.url), i.platform)}</span>`).join(` <span style="color:${this.c.accent};">&nbsp;${separator}&nbsp;</span> `), 8, this.css(13))
+      return this.row(items.map(i => `<span${marks(i.id)}>${this.link(linkUrl(i), i.platform)}</span>`).join(` <span style="color:${this.c.accent};">&nbsp;${separator}&nbsp;</span> `), 8, this.css(13))
     const cell = (i: (typeof items)[number], last: boolean) => {
       const tile = style !== 'pills'
       const ring = style === 'outline'
@@ -363,7 +436,7 @@ export class Pen {
       const onPage = ring && (this.back === DARK_PAGE || this.back === '#ffffff')
       const own = style === 'brand' ? LOGO[i.platform][1] : undefined
       const fill = own ?? this.c.fill, color = own ? '#ffffff' : onPage ? '#1b1f24' : ring ? this.c.ink : this.c.onFill
-      const inner = `<a href="${href(i.url)}" title="${i.platform}" style="color:${color};text-decoration:none;${tile ? 'display:block;' : ''}">${tile ? this.logoOf(i.platform, 15, color) : `${this.o.noImages ? '' : `${this.logoOf(i.platform, 12, color)}&nbsp; `}${i.platform}`}</a>`
+      const inner = `<a href="${esc(linkUrl(i))}" title="${i.platform}" style="color:${color};text-decoration:none;${tile ? 'display:block;' : ''}">${tile ? this.logoOf(i.platform, 15, color) : `${this.o.noImages ? '' : `${this.logoOf(i.platform, 12, color)}&nbsp; `}${i.platform}`}</a>`
       return `<td${marks(i.id)}${ring ? '' : ` bgcolor="${fill}"`} align="center" style="${ring ? `border:1px solid ${this.c.accent};${onPage ? 'background:#ffffff;' : ''}` : `background:${fill};`}border-radius:${style === 'tiles' || style === 'brand' ? 6 : 14}px;${tile ? 'width:28px;min-width:24px;height:28px;' : 'padding:4px 12px;'}font-family:${this.font.text};font-size:12px;line-height:${tile ? 28 : 18}px;font-weight:bold;white-space:nowrap;">${inner}</td>${last ? '' : '<td style="width:6px;font-size:0;">&nbsp;</td>'}`
     }
     // Buttons stand side by side while there is room, and wrap where there is not.
@@ -376,33 +449,41 @@ export class Pen {
   }
   signoff() {
     const text = this.section('signoff')?.content.text ?? ''
-    return text.trim() ? this.row(lines(text), 0, this.css(14, this.c.ink, `padding-bottom:${this.px(12)}px;`), this.mark('signoff', 'signoff-text')) : ''
+    return text.trim() ? this.row(this.dressed('signoff', lines(text)), 0, this.css(14, this.c.ink, `padding-bottom:${this.px(12)}px;`), this.mark('signoff', 'signoff-text') + this.keeps('signoff')) : ''
   }
   quote() {
     // A banner without a headline of its own says the tagline instead.
     if ('headline' in this.s && !this.word('headline')) return ''
     this.drawn.add('quote')
     const text = this.section('quote')?.content.text ?? ''
-    return text.trim() ? this.row(lines(text), 8, this.css(13, this.c.muted, 'font-style:italic;max-width:440px;'), this.mark('quote', 'quote-text')) : ''
+    return text.trim() ? this.row(this.dressed('quote', lines(text)), 8, this.css(13, this.c.muted, 'font-style:italic;max-width:440px;'), this.mark('quote', 'quote-text') + this.keeps('quote')) : ''
   }
   button = (size = 13) => this.row(this.action(size), 12)
-  /** Where the button leads and what it says, for designs that draw their own. */
+  private get buttons() { return this.t.supports.includes('button') ? buttonsOf(this.doc) : [] }
+  /** Where the first button leads and what it says, for designs that draw their own. A second one follows the design. */
   goal() {
     this.drawn.add('button')
-    const { label, url } = this.section('button')?.content ?? { label: '', url: '' }
-    const href = webUrl(url) || mailto(url)
-    return label.trim() && href ? { href: esc(href), label: esc(label.trim()), mark: this.mark('button', 'button-label') } : undefined
+    const b = this.buttons[0]
+    return b && { href: esc(b.href), label: esc(b.label), mark: this.mark('button', `${b.slot}-label`) }
   }
+  /** The buttons side by side while there is room: the first filled, the second in outline. */
   action(size = 13) {
-    this.drawn.add('button')
-    const { label, url } = this.section('button')?.content ?? { label: '', url: '' }
-    const href = webUrl(url) || mailto(url)
-    if (!label.trim() || !href) return ''
-    return table(`<tr><td${this.mark('button', 'button-label')} bgcolor="${this.c.fill}" align="center" style="background:${this.c.fill};border-radius:6px;padding:8px 16px;font-family:${this.font.text};font-size:${size}px;line-height:18px;font-weight:bold;white-space:nowrap;"><a href="${esc(href)}" style="color:${this.c.onFill};text-decoration:none;">${esc(label.trim())}</a></td></tr>`)
+    this.drawn.add('button').add('second')
+    return this.pressed(this.buttons, size)
+  }
+  /** The second button, where the design had room for only one. */
+  extra = () => (this.drawn.has('second') ? '' : this.row(this.pressed(this.buttons.slice(1), 13, true), 10))
+  private pressed(all: ReturnType<typeof buttonsOf>, size: number, plain = false) {
+    const cell = (b: (typeof all)[number], n: number) => {
+      const line = n > 0 || plain
+      return `<td${this.mark('button', `${b.slot}-label`)}${line ? '' : ` bgcolor="${this.c.fill}"`} align="center" style="${line ? `border:1px solid ${this.c.accent};padding:7px 15px;` : `background:${this.c.fill};padding:8px 16px;`}border-radius:6px;font-family:${this.font.text};font-size:${size}px;line-height:18px;font-weight:bold;white-space:nowrap;"><a href="${esc(b.href)}" style="color:${line ? this.c.accent : this.c.onFill};text-decoration:none;">${esc(b.label)}</a></td>`
+    }
+    if (all.length < 2) return all.length ? table(`<tr>${cell(all[0], 0)}</tr>`, plain ? ' style="border-collapse:separate;"' : '') : ''
+    return all.map((b, n) => table(`<tr>${cell(b, n)}<td width="8" style="font-size:0;">&nbsp;</td></tr><tr><td colspan="2" height="6" style="font-size:0;line-height:6px;">&nbsp;</td></tr>`, ' align="left" style="display:inline-table;float:none;vertical-align:middle;border-collapse:separate;"')).join('')
   }
   note() {
     const text = this.section('note')?.content.text ?? ''
-    return text.trim() ? this.row(lines(text), 12, this.css(11, this.c.muted, 'max-width:480px;'), this.mark('note', 'note-text')) : ''
+    return text.trim() ? this.row(this.dressed('note', lines(text)), 12, this.css(11, this.c.muted, 'max-width:480px;'), this.mark('note', 'note-text') + this.keeps('note')) : ''
   }
   identity = () => this.name() + this.role()
   /** The banner, at an address whose picture can change. It takes its height from the picture, so taking it down leaves no gap. */
@@ -410,14 +491,15 @@ export class Pen {
     const b = this.doc.banner
     const src = b?.visible ? webUrl(b.url) : ''
     if (!b || !src) return ''
-    const w = Math.min(this.t.wide ?? 480, 600), alt = b.alt.trim() || b.headline.trim(), href = webUrl(b.link)
+    const w = Math.min(this.t.wide ?? 480, 600), alt = b.alt.trim() || b.headline.trim(), href = counted(this.doc, 'banner', webUrl(b.link))
     const img = `<img src="${esc(this.o.banner ?? src)}" alt="${esc(alt)}" width="${w}" style="display:block;width:100%;max-width:${w}px;height:auto;border:0;border-radius:10px;" />`
     return this.row(href ? `<a href="${esc(href)}" style="text-decoration:none;">${img}</a>` : img, 14, '', this.mark('banner'))
   }
-  /** Says where it was made, under everything else. */
+  /** Says where it was made, under everything else, with the name in the studio's own blue. */
   made() {
-    const name = HOME ? `<a href="${esc(HOME)}" style="color:${this.c.muted};text-decoration:underline;">Signature Studio</a>` : 'Signature Studio'
-    return this.row(`Made with ${name}`, 10, this.css(10, this.c.muted))
+    const look = `color:${this.o.dark ? '#7d9bff' : '#1f4dff'};font-weight:bold;text-decoration:none;`
+    const name = HOME ? `<a href="${esc(HOME)}" style="${look}">Signature Studio</a>` : `<span style="${look}">Signature Studio</span>`
+    return this.row(`Made with ${name}`, 10, this.css(12, this.c.muted))
   }
 
   /** The visible sections in the order chosen, except those the template places itself. */
@@ -452,34 +534,46 @@ export class Pen {
     const parts = words.trim().split(/\s+/).filter(Boolean)
     return (letters(parts[0] ?? '')[0] ?? '') + (parts.length > 1 ? letters(parts[parts.length - 1])[0] : '')
   }
+  /** Makes a picture lead where it was told to. */
+  private leading = (section: 'photo' | 'logo', html: string, css = 'display:block;') => { const href = webUrl(this.doc[section].link ?? ''); return href ? `<a href="${esc(href)}" style="${css}text-decoration:none;">${html}</a>` : html }
+  /** The border chosen for the photo. */
+  private edge() {
+    const e = this.doc.style.photoEdge
+    return e ? `border:${e.width ? `${e.width}px solid ${e.color ?? this.c.accent}` : 0};box-sizing:border-box;` : ''
+  }
   private monogram(section: 'photo' | 'logo', words: string, size: number, radius: string, css = '') {
     const text = this.initials(words).toUpperCase() || 'YN'
-    return table(`<tr><td${this.mark(section, `${section}-url`)} width="${size}" height="${size}" align="center" bgcolor="${this.c.fill}" style="width:${size}px;min-width:${size}px;height:${size}px;background:${this.c.fill};border-radius:${radius};font-family:${this.font.title};font-size:${Math.round(size * 0.36)}px;line-height:${size}px;font-weight:bold;color:${this.c.onFill};text-align:center;${css}">${esc(text)}</td></tr>`)
+    const edge = section === 'photo' ? this.edge() : '', inside = size - (edge ? 2 * this.doc.style.photoEdge!.width : 0)
+    return table(`<tr><td${this.mark(section, `${section}-url`)} width="${size}" height="${size}" align="center" bgcolor="${this.c.fill}" style="width:${size}px;min-width:${size}px;height:${size}px;background:${this.c.fill};border-radius:${radius};font-family:${this.font.title};font-size:${Math.round(size * 0.36)}px;line-height:${inside}px;font-weight:bold;color:${this.c.onFill};text-align:center;${css}${edge}">${this.leading(section, esc(text), `color:${this.c.onFill};`)}</td></tr>`)
   }
+  /** The photo's address. A sample face is for previews on this site only, which are the ones that use its own icons. */
+  private face = () => webUrl(this.doc.photo.url) || (this.o.icons && this.doc.photo.sample) || ''
   photo(size = this.doc.style.photoSize, shape: PhotoShape = this.t.photoShape ?? 'circle', own: { radius?: string; css?: string } = {}) {
     this.drawn.add('photo')
-    const { url, alt, visible } = this.doc.photo
+    const { alt, visible } = this.doc.photo
     if (!visible || this.t.photo === 'none') return ''
     const name = this.section('identity')?.content.name ?? ''
     const chosen = this.doc.style.photoShape
     const radius = (!chosen && own.radius) || { circle: '50%', rounded: '12px', square: '0' }[chosen ?? shape]
     const css = chosen ? '' : own.css ?? ''
-    const src = webUrl(url)
+    const src = this.face()
     if (!src) return this.t.photo === 'monogram' ? this.monogram('photo', name, size, radius, css) : ''
     const words = alt.trim() || name.trim() || 'Photo'
     if (this.o.noImages) return this.blocked('photo', words, size, size)
-    return `<img${this.mark('photo', 'photo-url')} src="${esc(src)}" alt="${esc(words)}" width="${size}" height="${size}" style="display:block;width:${size}px;min-width:${size}px;height:${size}px;object-fit:cover;border-radius:${radius};border:0;${css}" />`
+    return this.leading('photo', `<img${this.mark('photo', 'photo-url')} src="${esc(src)}" alt="${esc(words)}" width="${size}" height="${size}" style="display:block;width:${size}px;min-width:${size}px;height:${size}px;object-fit:cover;border-radius:${radius};border:0;${css}${this.edge()}" />`)
   }
   logo(width = 88) {
     this.drawn.add('logo')
     const { url, alt, visible } = this.doc.logo
+    const scale = (this.doc.style.logoSize ?? 100) / 100
+    width = Math.round(width * scale)
     if (!visible || this.t.logo === 'none') return ''
     const { organization, name } = this.section('identity')?.content ?? { organization: '', name: '' }
     const src = webUrl(url)
-    if (!src) return this.t.logo === 'monogram' ? this.monogram('logo', organization || name, 64, '8px') : ''
+    if (!src) return this.t.logo === 'monogram' ? this.monogram('logo', organization || name, Math.round(64 * scale), '8px') : ''
     const words = alt.trim() || (organization.trim() ? `${organization.trim()} logo` : 'Logo')
     if (this.o.noImages) return this.blocked('logo', words, width, 40)
-    return `<img${this.mark('logo', 'logo-url')} src="${esc(src)}" alt="${esc(words)}" width="${width}" style="display:block;width:${width}px;height:auto;border:0;" />`
+    return this.leading('logo', `<img${this.mark('logo', 'logo-url')} src="${esc(src)}" alt="${esc(words)}" width="${width}" style="display:block;width:${width}px;height:auto;border:0;" />`)
   }
   private blocked(section: 'photo' | 'logo', alt: string, w: number, h: number) {
     return table(`<tr><td${this.mark(section, `${section}-alt`)} width="${w}" height="${h}" style="width:${w}px;height:${h}px;border:1px solid ${this.c.line};${this.css(10)}line-height:13px;vertical-align:top;padding:3px;">${esc(alt)}</td></tr>`)
@@ -498,9 +592,11 @@ export class Pen {
   }
   /** A wide card. It narrows with the message, and its columns then stack. */
   card(o: Box, layers: readonly Layer[], draw: () => string) {
-    const inner = () => layers.reduceRight((html, [image, place, size]) => `<table cellpadding="0" cellspacing="0" role="none" width="100%"><tr><td style="background-image:${image};background-position:${place};background-size:${size};background-repeat:no-repeat;">${html}</td></tr></table>`, draw())
+    const inner = () => layers.reduceRight((html, [image, place, size]) => `<table cellpadding="0" cellspacing="0" role="none" width="100%"><tr><td style="background-image:${image};background-position:${place};background-size:${size};background-repeat:no-repeat;">${html}</td></tr></table>`, supple(draw()))
     return table(`<tr>${this.cell(o, inner)}</tr>`, ` width="${this.t.wide}" style="width:100%;max-width:${this.t.wide}px;border-collapse:separate;"`)
   }
+  /** Blocks that fill the card between them, inside a row of their own. */
+  side = (html: string) => supple(html)
   /** Stands beside the next one while there is room. Outlook goes by `align`, the others by the style. */
   block(w: number, o: Box, draw: Draw) {
     const cell = this.cell(o, draw)
@@ -531,10 +627,8 @@ const DRAW: Record<string, (p: Pen) => string> = {
   },
   corporate(p) {
     const identity = () => {
-      const { title, organization } = p.section('identity')!.content
-      return p.name() +
-        p.row(esc(title.trim()), 2, p.css(14), p.mark('identity', 'identity-title')) +
-        p.row(esc(organization.trim()), 6, p.css(12, p.c.accent, `font-weight:bold;${p.s.caps ? 'text-transform:uppercase;letter-spacing:1px;' : ''}`), p.mark('identity', 'identity-organization'))
+      return p.name() + p.row(p.field('title'), 2, p.css(14)) +
+        p.row(p.field('organization'), 6, p.css(12, p.c.accent, `font-weight:bold;${p.s.caps ? 'text-transform:uppercase;letter-spacing:1px;' : ''}`))
     }
     return p.divided(p.logo(), table(p.flow({ identity, contact: p.s.labels ? 'letters' : 'stack' })), `2px solid ${p.c.fill}`)
   },
@@ -565,11 +659,7 @@ const DRAW: Record<string, (p: Pen) => string> = {
   },
   academic(p) {
     const rule = p.row('&nbsp;', 8, `border-bottom:1px solid ${p.c.fill};font-size:0;line-height:0;`)
-    const identity = () => {
-      const { title, organization } = p.section('identity')!.content
-      return p.name(undefined, `font-weight:normal;color:${p.c.ink};`) + p.row(esc(title.trim()), 2, p.css(14, p.c.muted, 'font-style:italic;'), p.mark('identity', 'identity-title')) +
-        p.row(esc(organization.trim()), 0, p.css(14, p.c.ink), p.mark('identity', 'identity-organization'))
-    }
+    const identity = () => p.name(undefined, `font-weight:normal;color:${p.c.ink};`) + p.row(p.field('title'), 2, p.css(14, p.c.muted, 'font-style:italic;')) + p.row(p.field('organization'), 0, p.css(14, p.c.ink))
     const hours = text(p.s.hours)
     return p.columns([p.logo(), table(p.flow({ identity, contact: 'labels', after: { identity: rule, contact: p.row(hours && `Office hours: ${esc(hours)}`, 4, p.css(13), p.mark('contact')) } }))])
   },
@@ -589,11 +679,7 @@ const DRAW: Record<string, (p: Pen) => string> = {
   },
   compact(p) {
     const sep = String(p.s.separator)
-    const identity = () => {
-      const { name, title, organization } = p.section('identity')!.content
-      const rest = [title && `<span${p.mark('identity', 'identity-title')}>${esc(title.trim())}</span>`, organization && `<span${p.mark('identity', 'identity-organization')}>${esc(organization.trim())}</span>`].filter(Boolean)
-      return p.row([`<b${p.mark('identity', 'identity-name')} style="color:${p.c.ink};">${esc(name.trim() || 'Your name')}</b>`, ...rest].join(` <span style="color:${p.c.accent};">&nbsp;${sep}&nbsp;</span> `), 0, p.css(13))
-    }
+    const identity = () => p.row([`<b style="color:${p.c.ink};">${p.field('name')}</b>`, p.field('title'), p.field('organization')].filter(Boolean).join(` <span style="color:${p.c.accent};">&nbsp;${sep}&nbsp;</span> `), 0, p.css(13))
     return table(p.flow({ identity, separator: sep }))
   },
 }
@@ -612,17 +698,20 @@ export function renderSignature(given: SignatureDoc, options: RenderOptions = {}
   const p = new Pen(doc, options)
   const stage = p.t.stage?.bg
   const back = stage && (stage in p.k ? p.k[stage as keyof Blocks] : doc.palette && stage !== '#ffffff' ? p.k.tint : stage)
+  // A wide card fills what holds it, so that has to be as wide as the card may be: a table left to itself shrinks to its words.
+  const hold = p.t.wide ? ` width="${p.t.wide}" style="width:100%;max-width:${p.t.wide}px;"` : ''
   const draw = () => {
     let html = (p.t.draw ?? DRAW[p.t.id])(p)
     // Whatever the design has no place for follows it, so nothing written is lost.
-    const rest = p.flow({}, (['contact', 'links', 'quote', 'button'] as const).filter(s => !p.drawn.has(s))) + (p.drawn.has('logo') ? '' : p.logoRow())
+    const rest = p.flow({}, (['contact', 'links', 'quote', 'button'] as const).filter(s => !p.drawn.has(s))) + (back ? p.extra() : '') + (p.drawn.has('logo') ? '' : p.logoRow())
     if (!p.drawn.has('photo')) html = p.columns([p.photo(), html], 16)
-    return rest ? table(`<tr><td>${html}</td></tr>${rest}`) : html
+    return rest ? table(`<tr><td>${html}</td></tr>${rest}`, hold) : html
   }
   const body = p.staged(back ? p.on(back, draw) : draw(), back)
   const above = p.signoff()
-  const below = p.hosted() + p.note() + (options.bare ? '' : p.made())
-  const html = above || below ? table(`${above}<tr><td>${body}</td></tr>${below}`) : body
+  // On a card the second button stays on it; elsewhere it stands clear of the artwork.
+  const below = (back ? '' : p.extra()) + p.hosted() + p.note() + (options.bare ? '' : p.made())
+  const html = above || below ? table(`${above}<tr><td>${body}</td></tr>${below}`, hold) : body
   if (p.rtl) return slim(mirror(html))
   return doc.sections.some(s => s.type === 'identity' && isJoined(Object.values(s.content).join(''))) ? slim(unspaced(html)) : slim(html)
 }
@@ -637,10 +726,10 @@ export function plainText(given: SignatureDoc): string {
   for (const s of doc.sections) {
     if (!s.visible || !manifest.supports.includes(s.type)) continue
     if (s.type === 'identity') out.push([s.content.name.trim(), s.content.pronouns.trim() && `(${s.content.pronouns.trim()})`].filter(Boolean).join(' '), [s.content.title, s.content.organization].map(v => v.trim()).filter(Boolean).join(', '))
-    if (s.type === 'contact') out.push(...s.content.items.map(i => i.value.trim()))
-    if (s.type === 'links') out.push(...s.content.items.filter(i => webUrl(i.url)).map(i => `${i.platform}: ${webUrl(i.url)}`))
+    if (s.type === 'contact') out.push(...s.content.items.map(i => (i.kind === 'WhatsApp' && i.value.trim() ? `WhatsApp: ${i.value.trim()}` : i.value.trim())))
+    if (s.type === 'links') out.push(...s.content.items.filter(i => linkUrl(i)).map(i => `${i.platform}: ${linkUrl(i)}`))
     if (s.type === 'quote') out.push(s.content.text.trim())
-    if (s.type === 'button' && s.content.label.trim() && webUrl(s.content.url)) out.push(`${s.content.label.trim()}: ${webUrl(s.content.url)}`)
+    if (s.type === 'button') out.push(...buttonsOf(doc).map(b => `${b.label}: ${b.href.replace(/^mailto:/i, '')}`))
   }
   const note = get('note')?.text.trim()
   const body = out.filter((v, i) => v || (signoff && i === 1))

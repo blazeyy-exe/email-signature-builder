@@ -65,7 +65,7 @@ export function useAccount({ docs, activeId, link, ready, sync, dropPicture }: P
       else if (s.do === 'push') { if (s.rev === null) delete seen.signature[s.id]; send.push({ kind: 'signature', id: s.id, rev: s.rev, data: bodyOf(here!), print: printOf(bodyOf(here!)) }) }
       else if (there?.doc) {
         if (s.do === 'both') {
-          const copy = { ...here!, id: newId(), label: `${here!.label.slice(0, 22)} (second version)` }
+          const copy = { ...here!, id: newId(), counts: undefined, label: `${here!.label.slice(0, 22)} (second version)` }
           copies.push(copy)
           // Whoever is writing stays with their own words.
           if (s.id === now.current.activeId) open = copy.id
