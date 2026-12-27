@@ -6,7 +6,7 @@ export function Terms({ contact }: { contact?: string }) {
   const write = contact && <a href={`mailto:${contact}`}>{contact}</a>
   return (
     <Paper title="The terms." lead="The short version: the signature you make is yours to use. The designs are not yours to copy or resell.">
-      <p>Last changed on 26 December 2026. By using Signature Studio you agree to these terms. If you do not agree, please do not use it.</p>
+      <p>Last changed on 27 December 2026. By using Signature Studio you agree to these terms. If you do not agree, please do not use it.</p>
       <h2>Your signature</h2>
       <p>You may use the signatures you make here in your own email, at work or at home, for as long as you like. You may also make them for your team or your clients to use in their email.</p>
       <p>Your words, photos and logos stay yours. You let us store and show them only as far as needed to run the service, as the <Link href="/privacy">privacy page</Link> explains.</p>
@@ -31,6 +31,8 @@ export function Terms({ contact }: { contact?: string }) {
       <p>Once it is paid in full, you may use the finished signature in your email, and your company&rsquo;s, for as long as you like. We do not offer a design made for you to anyone else. The design itself still belongs to us, and your words, photos and logos to you. We show your signature as an example of our work only if you say yes.</p>
       <h2>What you put in</h2>
       <p>Only add words and pictures you have the right to use. Do not use the service to pretend to be someone else, to deceive people, to send spam, or for anything unlawful or harmful. Do not try to break into the service or get in its way. We may remove uploads or close accounts that break these rules.</p>
+      <h2 id="page">Personal pages</h2>
+      <p>If you make a personal page, you decide what it shows and you are responsible for it. It must be about you or the business you work for. We may take down a page that pretends to be someone else, misleads people, or breaks these terms in another way, and we may take back an address that uses a name that belongs to someone else. To report a page, use the link at the bottom of it.</p>
       <h2>If something here is yours</h2>
       <p>If you believe a design or picture on this site uses your work without permission, tell us where it is and what it is based on, and we will look into it{write ? <>. Write to {write}</> : null}.</p>
       <h2>No promises</h2>

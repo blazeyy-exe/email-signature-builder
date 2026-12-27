@@ -258,7 +258,7 @@ export function SiteFooter({ onStart }: { onStart: () => void }) {
         <div ref={end} className={`footer-end ${ended ? 'in' : ''}`}>
           <div className="footer-about">
             <b>signaturestudio</b>
-            <p>Free, with no account needed. What you type stays in your browser unless you log in.</p>
+            <p>Free, with no account needed. What you type stays in your browser unless you log in or choose to share it.</p>
             <nav aria-label="Footer">
               <Link href="/designs">Designs</Link>
               <Link href="/custom">Made for you</Link>

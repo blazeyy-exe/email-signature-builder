@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, Heart, Sparkles } from 'lucide-react'
 import { Sketch, Finished } from '@/components/custom-sketch'
 import { SignatureView } from '@/components/editor/signature-view'
 import { useStill } from '@/components/editor/use-still'
+import { AGREE } from '@/lib/contacts/details'
 import { checkRequest, MAIL_APPS, MOST, packageOf, PACKAGES, priceOf, TEAM, type PackageId, type Problems } from '@/lib/custom/request'
 import { HUES, type Hue } from '@/lib/signature/browse'
 import { newDoc, withSample } from '@/lib/signature/doc'
@@ -73,6 +74,7 @@ export function Letter({ open, contact }: { open: boolean; contact?: string }) {
   const [problems, setProblems] = useState<Problems>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [list, setList] = useState(false)
   const [sent, setSent] = useState<{ ref: string; confirmed: boolean; email: string; name: string } | null>(null)
   /** There is no room beside the letter, so the idea goes into it, after the answers that change it most. */
   const [narrow, setNarrow] = useState(false)
@@ -112,7 +114,7 @@ export function Letter({ open, contact }: { open: boolean; contact?: string }) {
     if (Object.keys(found).length) return show(found)
     setBusy(true)
     try {
-      const res = await fetch('/api/custom', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...filled, id: id.current, took: Date.now() - since.current }) })
+      const res = await fetch('/api/custom', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...filled, list, id: id.current, took: Date.now() - since.current }) })
       const said = await res.json().catch(() => ({}))
       if (res.ok) setSent({ ref: said.ref, confirmed: said.confirmed, email: a.email.trim(), name: a.name.trim() })
       else if (said.problems) show(said.problems)
@@ -199,11 +201,12 @@ export function Letter({ open, contact }: { open: boolean; contact?: string }) {
         {wrong('email')}
 
         <div className="ask-trap" aria-hidden="true"><label>Leave this empty<input name="fax" tabIndex={-1} autoComplete="off" value={a.fax} onChange={e => put('fax', e.target.value)} /></label></div>
+        <label className="letter-list"><input type="checkbox" checked={list} onChange={e => setList(e.target.checked)} /><span>{AGREE.custom} <Link href="/privacy#list" target="_blank">What we keep</Link></span></label>
         <div className="letter-end">
           <p className={`letter-signed ${a.name.trim() ? '' : 'empty'}`} aria-hidden="true"><span>Yours,</span><strong>{a.name.trim() || 'Your name'}</strong></p>
           <button type="submit" className="button primary" disabled={!open} aria-disabled={busy}>{busy ? 'Sending' : 'Send my letter'} {!busy && <ArrowRight />}</button>
         </div>
-        <p className="letter-small">You pay nothing now. What you write is used only to answer you, as the <Link href="/privacy#custom">privacy page</Link> says.</p>
+        <p className="letter-small">You pay nothing now. What you write is used only to answer you, unless you tick the box above. See the <Link href="/privacy#custom">privacy page</Link>.</p>
         <p className="letter-error" role="alert">{error}</p>
       </form>
       {!narrow && idea}

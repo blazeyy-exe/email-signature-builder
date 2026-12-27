@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Copy, Eye, LayoutTemplate, Palette, Pencil, Redo2, ShieldCheck, Undo2, UserRound } from 'lucide-react'
+import { Check, Copy, Eye, LayoutTemplate, Palette, Pencil, QrCode, Redo2, ShieldCheck, Undo2, UserRound } from 'lucide-react'
 import { Brand } from '@/components/landing'
 import { ContentPanel } from '@/components/editor/content-panel'
 import { BrandPanel, TemplatePanel } from '@/components/editor/design-panels'
@@ -10,6 +10,7 @@ import { freshBanner } from '@/components/editor/banner-box'
 import { useClicks } from '@/components/editor/click-counts'
 import { NewSignature } from '@/components/editor/new-signature'
 import { CopiedDialog, ExportPanel } from '@/components/editor/export-panel'
+import { PagePanel, type PageDraft } from '@/components/editor/page-panel'
 import { LivePreview, type Device } from '@/components/editor/live-preview'
 import { useStill } from '@/components/editor/use-still'
 import { Switcher } from '@/components/editor/switcher'
@@ -27,6 +28,7 @@ const TABS = [
   { id: 'template', label: 'Template', about: '', icon: LayoutTemplate },
   { id: 'brand', label: 'Brand', about: '', icon: Palette },
   { id: 'export', label: 'Check & export', about: '', icon: ShieldCheck },
+  { id: 'page', label: 'Your page', about: '', icon: QrCode },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 const STARTER_SEEN = 'signature-studio-starter-seen'
@@ -137,6 +139,8 @@ export default function SignatureStudio() {
   const clicks = useClicks(doc, patch, account.status)
   const [login, setLogin] = useState(false)
   const canLogIn = account.status === 'out'
+  const pageDraft = useRef<PageDraft | null>(null)
+  useEffect(() => { if (account.status !== 'in') pageDraft.current = null }, [account.status])
   // The account brought signatures along: the empty start is no longer needed.
   useEffect(() => { if (account.status === 'in' && starter?.first && (doc.id !== starter.base.id || (isBlank(starter.base) && !isBlank(doc)))) setStarter(null) }, [account.status, doc]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -262,6 +266,7 @@ export default function SignatureStudio() {
             {tab === 'content' && <ContentPanel clicks={clicks} doc={doc} edit={edit} onPictureDeleted={dropPicture} openId={openId} onOpen={setOpenId} onLogin={canLogIn ? () => setLogin(true) : undefined} />}
             {tab === 'template' && <TemplatePanel doc={doc} edit={edit} />}
             {tab === 'brand' && <BrandPanel doc={doc} edit={edit} />}
+            {tab === 'page' && <PagePanel draft={pageDraft} doc={doc} docs={docs} blank={blank} account={account.status} onLogin={() => setLogin(true)} onName={() => goTo('identity', 'identity-name')} notify={notify} />}
             {tab === 'export' && <ExportPanel doc={doc} html={html} checks={checks} blank={blank} outdated={outdated} justCopied={justCopied} onGo={goTo} onCopy={copy} onImport={d => { add(d); notify(`Opened “${d.label}”`) }} notify={notify} account={account.status} onLogin={() => setLogin(true)} />}
           </div>
         </section>
@@ -295,7 +300,7 @@ export default function SignatureStudio() {
           onEmpty={starter.first ? undefined : () => add(starter.base)}
           onClose={() => { setStarter(null); try { sessionStorage.setItem(STARTER_SEEN, '1') } catch { /* private window */ } }} />
       )}
-      {guide && <CopiedDialog onClose={() => setGuide(false)} onLogin={canLogIn ? () => setLogin(true) : undefined} />}
+      {guide && <CopiedDialog doc={doc} onClose={() => setGuide(false)} onLogin={canLogIn ? () => setLogin(true) : undefined} />}
       {login && <LoginDialog suggested={account.email} onEnter={account.enter} onClose={() => setLogin(false)} />}
     </div>
   )

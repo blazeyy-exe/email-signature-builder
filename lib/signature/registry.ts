@@ -9,6 +9,7 @@ import { ELEGANT } from './designs/elegant'
 import { OBJECTS } from './designs/objects'
 import { PORTRAIT } from './designs/portrait'
 import { INDUSTRY } from './designs/industry'
+import { LANDING } from './designs/landing'
 import { PREMIUM } from './designs/premium'
 import { SCREEN } from './designs/screen'
 import { SHOWCASE } from './designs/showcase'
@@ -118,7 +119,7 @@ const SIMPLE: readonly TemplateManifest[] = [
   },
 ]
 
-export const TEMPLATES: readonly TemplateManifest[] = [...INDUSTRY, ...PREMIUM, ...WORLD, ...CREATIVE, ...SHOWCASE, ...CORPORATE, ...COLOUR, ...BANNER, ...PORTRAIT, ...TYPE, ...ELEGANT, ...OBJECTS, ...SCREEN, ...SIMPLE]
+export const TEMPLATES: readonly TemplateManifest[] = [...LANDING, ...INDUSTRY, ...PREMIUM, ...WORLD, ...CREATIVE, ...SHOWCASE, ...CORPORATE, ...COLOUR, ...BANNER, ...PORTRAIT, ...TYPE, ...ELEGANT, ...OBJECTS, ...SCREEN, ...SIMPLE]
 
 const BY_ID = new Map(TEMPLATES.map(t => [t.id, t]))
 export const DEFAULT_TEMPLATE = 'profile'

@@ -139,7 +139,7 @@ export function Landing() {
               <input id="your-name" value={name} maxLength={80} onChange={e => setName(e.target.value)} placeholder="Your name" autoComplete="name" />
               <button type="submit" className="button dark">Make it mine <ArrowRight /></button>
             </form>
-            <div className="hero-note"><ShieldCheck /> Free, no account needed. Your details stay in your browser unless you log in.</div>
+            <div className="hero-note"><ShieldCheck /> Free, no account needed. Your details stay in your browser unless you choose to share them.</div>
           </div>
           <div className="hero-visual" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
             <div className="mock-window">

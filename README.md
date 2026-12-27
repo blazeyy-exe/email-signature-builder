@@ -7,7 +7,7 @@ Create email signatures in minutes. Customize, preview, and copy directly into G
 
 - **No account needed** — Your details stay in your browser. Only a photo, logo or banner you choose to upload is sent anywhere.
 - **Optional accounts** — Log in with a code sent by email, with no password, and edit your signatures and banners on any device. Needs the setup below; without it the login button is not shown.
-- **227 templates** — In fourteen groups, from corporate to playful. Each has its own layout. Switching keeps what you wrote, and each template remembers its settings.
+- **238 templates** — In fifteen groups, from corporate to playful. Each has its own layout. Switching keeps what you wrote, and each template remembers its settings.
 - **Sections** — Reorder, hide, add and remove the parts of a signature. Click a part in the preview to edit it.
 - **Brand** — Colour palettes or your own colours, and font pairs. Pale text is darkened until it can be read.
 - **Real icons** — Social and contact logos in every colour scheme, or in each site's own colours. They are PNGs in `public/i`, served to mail apps from this repository through jsDelivr, so push that folder before you send a signature. Set `NEXT_PUBLIC_ICON_HOST` (ending in `/`) to serve them from somewhere else. Logos from [Simple Icons](https://simpleicons.org/).
@@ -24,7 +24,9 @@ Create email signatures in minutes. Customize, preview, and copy directly into G
 - **Text styling** — Bold, italic, underline, size and colour for each piece of text, and the side it keeps to. Chosen colours are darkened or lightened until they can be read.
 - **Buttons** — Up to two, with presets for booking a call, leaving a review, a CV and payment, each saying which link to paste.
 - **Click counts** — Optional, for buttons and the news banner, for people who are logged in. A counted link goes through `/go/…` on your site. Only a number per day is kept. Needs accounts and `SITE_URL`.
+- **Personal pages** — People who log in can put their signature on a page such as `/maya`, with a button that saves them to a phone and a QR code to download. They choose the address and which contact details it shows. Needs accounts and `SITE_URL`.
 - **Custom signatures for sale** — A section on the home page and a request form at `/custom`, with three packages. Needs the setup below; without it the form is shown but cannot be sent.
+- **Contact list** — After copying, and on the request form, people can agree to have their details saved and to be emailed. Photos are never saved. Needs the setup below; without it nobody is asked.
 - **Several signatures** — Keep more than one, with undo and redo.
 - **Email-safe HTML** — Tables and inline styles.
 - **AI crawlers kept out** — `robots.txt` asks known AI crawlers to stay away, and those that name themselves get a refusal instead of a page. Search engines and link previews are not affected. The list is in `lib/ai-crawlers.mjs`. The rules for people are at `/terms`, a draft to have checked before you charge money.
@@ -91,6 +93,14 @@ If you set up accounts before click counts existed, run `supabase/setup.sql` onc
 
 Changing the Cloudinary API secret also breaks the picture keys saved in accounts, as described above.
 
+### Personal pages (optional)
+
+They need the setup under Accounts, and `SITE_URL`, which goes into every QR code: use the address you mean to keep, because printed codes cannot be changed. If you ran `supabase/setup.sql` before, run it once more.
+
+Addresses sit at the top level of the site, so a new route of yours could clash with somebody's name. Words kept for the site are in `lib/pages/name.ts`; add yours there before you add the route. A person can hold three addresses; older ones lead to the newest. The page is a copy made when its owner presses the button, so later edits only show after an update.
+
+To take a page down, open Supabase, Table Editor, schema `private`, find its owner under `page_names` and tick `blocked` in `pages`. Set `CONTACT_EMAIL` so that pages have a link to report them.
+
 ### Requests for custom signatures (optional)
 
 People ask for a signature at `/custom`. Each request is saved in Supabase, emailed to `CONTACT_EMAIL`, and confirmed to whoever sent it. You quote and take payment yourself; the site takes no money.
@@ -103,6 +113,14 @@ People ask for a signature at `/custom`. Each request is saved in Supabase, emai
 To answer one, press Reply on the email: it goes to the customer, and the email holds a reply to start from. All requests are in Supabase under Table Editor, schema `private`, table `requests`, where you can keep the `status` and a `note`. Delete a row there when someone asks you to.
 
 Names, prices and limits are in `lib/custom/request.ts`; the emails are in `lib/custom/mail.ts`. If you change how payment or changes work, also change `components/custom-making.tsx` (the steps), `components/custom.tsx` (the questions) and `components/terms.tsx`. A person can send a few requests an hour, and the site takes 80 a day.
+
+### Contact list (optional)
+
+People who tick the box are saved with the details in their signature, never their photo. It needs the same setup as requests for custom signatures. If you ran `supabase/setup.sql` before, run it once more.
+
+To read the list, open Supabase, Table Editor, schema `private`, table `contacts`, where you can also export it. Write only to rows with a `confirmed` time, put the person's own link (`/list/` and their `id`) and your postal address in every email, and never use an `id` anywhere else: it lets whoever has it delete the row. Rows that are not confirmed are deleted after 30 days, when the next person joins.
+
+The words people agree to are in `lib/contacts/details.ts` and are saved with each person. If you change what is kept or how it is used, change them and `components/privacy.tsx` together; people who joined before agreed to the old words. Accounts and custom requests are not on the list unless the person joined it. Have a lawyer read the privacy page before you rely on the list or sell the business.
 
 ## How it works
 

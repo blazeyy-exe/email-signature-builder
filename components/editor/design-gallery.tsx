@@ -15,7 +15,7 @@ import { useStill } from './use-still'
 type Style = Group | 'All' | 'Picks'
 interface Filter { query: string; style: Style; hue: Hue | null }
 
-/** How many of the first designs a phone shows before asking for the rest. The stylesheet hides the others, so it has this number too. */
+/** How many of the first designs a phone shows; the rest are on the designs page. The stylesheet hides the others, so it has this number too. */
 const SHORT = 12
 
 /** The studio's filter stays as it was while other panels are open. */
@@ -51,7 +51,6 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
   const grid = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const jump = useRef(false)
-  const [whole, setWhole] = useState(false)
   const still = useStill()
   const query = useDeferredValue(filter.query)
   const { style } = filter
@@ -102,12 +101,7 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
     grid.current?.querySelector('.selected')?.scrollIntoView({ block: 'center', behavior: still ? 'instant' : 'smooth' })
   }, [selected, still])
 
-  const short = style === 'Picks' && !whole && shown.length > SHORT
-  const showRest = () => {
-    setWhole(true)
-    // The button goes, so the keyboard carries on at the first design it brought.
-    requestAnimationFrame(() => (grid.current?.children[SHORT] as HTMLElement | undefined)?.focus({ preventScroll: true }))
-  }
+  const short = style === 'Picks' && shown.length > SHORT
   const others = shown.filter(t => t.id !== selected)
   const surprise = () => {
     jump.current = true
@@ -141,13 +135,12 @@ export function DesignGallery({ doc, selected, onPick, wrap, max, first }: {
         )}
       </div>
       <div className="finder-found">
-        <span role="status">{shown.length === 1 ? '1 design' : `${shown.length} designs`}{recoloured && ', in the colours you chose'}</span>
+        <span role="status">{short && <span className="phone-only">{SHORT} of </span>}{shown.length === 1 ? '1 design' : `${shown.length} designs`}{recoloured && ', in the colours you chose'}</span>
         {active && <button type="button" onClick={clear}>Clear filters</button>}
       </div>
       <div ref={grid} className={`template-grid ${short ? 'short' : ''}`} role="group" aria-label="Designs">
         {shown.map(t => <Card key={t.id} {...{ t, doc, still, selected, onPick, wrap, max }} />)}
       </div>
-      {short && <button type="button" className="button outline show-rest" onClick={showRest}>Show {shown.length - SHORT} more</button>}
       {!shown.length && (
         <div className="finder-none">
           <strong>No design matches that.</strong>

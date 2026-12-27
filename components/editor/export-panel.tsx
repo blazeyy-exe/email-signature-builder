@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Check, ChevronDown, Code, ContactRound, Copy, Download, ExternalLink, FileCode, FileText, FolderOpen, Save, TriangleAlert, X } from 'lucide-react'
 import { parseDoc, vcard, type Check as CheckResult } from '@/lib/signature/doc'
+import { JoinList } from './join-list'
 import type { SignatureDoc } from '@/lib/signature/types'
 import type { AccountStatus } from '@/lib/account/use-account'
 
@@ -27,7 +28,7 @@ export function InstallGuide() {
   )
 }
 
-export function CopiedDialog({ onClose, onLogin }: { onClose: () => void; onLogin?: () => void }) {
+export function CopiedDialog({ doc, onClose, onLogin }: { doc: SignatureDoc; onClose: () => void; onLogin?: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
   return (
@@ -39,6 +40,7 @@ export function CopiedDialog({ onClose, onLogin }: { onClose: () => void; onLogi
         </div>
         <InstallGuide />
         {onLogin && <div className="save-offer"><p><b>Keep it for later?</b> Save it to an account to edit it on any device.</p><button type="button" className="button outline compact" onClick={() => { ref.current?.close(); onLogin() }}>Save it</button></div>}
+        <JoinList doc={doc} />
       </div>
     </dialog>
   )
@@ -144,6 +146,7 @@ export function ExportPanel({ doc, html, checks, blank, outdated, justCopied, on
         <h3 id="install-title" className="card-kicker">Put it in your mail app</h3>
         <InstallGuide />
         <p className="ask-instead">Rather have it done for you? <Link href="/custom" target="_blank">Ask for a custom signature</Link>.</p>
+        {!blank && <JoinList doc={doc} />}
       </section>
 
       <section aria-labelledby="formats-title">

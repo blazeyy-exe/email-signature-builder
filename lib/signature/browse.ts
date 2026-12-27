@@ -3,7 +3,7 @@ import type { Group, TemplateManifest } from './types'
 
 /** What each kind of design is called on screen. */
 export const STYLE_NAMES: Record<Group, string> = {
-  Industry: 'By industry', Premium: 'Cards and websites', World: 'Around the world', Creative: 'Creative', Showcase: 'Showcase', Corporate: 'Corporate', Colour: 'Bold colour', Banner: 'Banners', Portrait: 'Photo first', Type: 'Lettering',
+  Landing: 'Landing pages', Industry: 'By industry', Premium: 'Cards and websites', World: 'Around the world', Creative: 'Creative', Showcase: 'Showcase', Corporate: 'Corporate', Colour: 'Bold colour', Banner: 'Banners', Portrait: 'Photo first', Type: 'Lettering',
   Elegant: 'Elegant', Objects: 'Objects', Screen: 'Tech', Simple: 'Simple',
 }
 
@@ -36,7 +36,7 @@ export function hueOf(hex: string): Hue {
 /** The colours a design is known by: its accent, and in the most colourful kinds its second block of colour. */
 export const huesOf = ({ colors, group }: TemplateManifest): Hue[] => {
   const main = hueOf(colors.accent)
-  const second = colors.second && (group === 'Industry' || group === 'Premium' || group === 'World' || group === 'Creative' || group === 'Showcase' || group === 'Corporate' || group === 'Colour') && !isGrey(colors.second) ? hueOf(colors.second) : main
+  const second = colors.second && (group === 'Landing' || group === 'Industry' || group === 'Premium' || group === 'World' || group === 'Creative' || group === 'Showcase' || group === 'Corporate' || group === 'Colour') && !isGrey(colors.second) ? hueOf(colors.second) : main
   return second === main ? [main] : [main, second]
 }
 
@@ -52,6 +52,8 @@ const THEMES: Record<string, string> = {
   glitch: 'digital technology', scribble: 'drawing pen', dissolve: 'pixels retro', spray: 'graffiti paint street', lotus: 'yoga meditation wellness spa', robot: 'ai artificial intelligence technology machine', homestead: 'house home property real estate architect', cutouts: 'leaves plants nature art',
   whale: 'ocean sea animal nature', streamer: 'ribbon arrows', hud: 'space planet science', crowd: 'faces friends fun people', glyphs: 'phone clock app', spotlight: 'light stage', gauge: 'car speed racing automotive', shapes: 'geometric bauhaus', pinwheel: 'geometric', flare: 'star sport football',
   sunroof: 'solar energy house home green property', sneaker: 'shoe sport fitness basketball', phones: 'app mobile fitness health', dunes: 'abstract desert', infinity: 'loop music abstract', daynight: 'sun sky weather', cat: 'animal pet vet chat',
+  lightbars: 'light red dark keyboard keys app software startup', taffy: 'blue stickers coin emoji fun bold wallet crypto', tipoff: 'basketball ball court sport coach wellness', keepup: 'football soccer player ball sport club athlete', onair: 'podcast microphone audio radio host interview', ribbons: 'light waves neon agency abstract',
+  milestones: 'steps timeline growth marketing consultant advertising', screens: 'portfolio website designer freelancer pages dots', voxels: 'blocks cubes 3d isometric pixel building technology', ringing: 'phone call mobile app sales support', labbot: 'robot ai artificial intelligence machine lab startup web3 crypto grid',
   bigrig: 'truck lorry freight haulage transport logistics trucking delivery courier moving', toothline: 'dentist dental tooth teeth orthodontist hygienist clinic', scentglass: 'beauty salon spa skin care perfume cosmetics makeup nails hair', bodyline: 'car cars automotive dealer garage mechanic vehicle detailing',
   barbell: 'gym fitness personal trainer strength weights crossfit sport', hound: 'vet veterinary dog pet pets animal groomer walker shelter', laps: 'running runner coach track athletics marathon sport club fitness',
   hologem: 'holographic rainbow foil iridescent business card luxury shiny', titanium: 'metal steel bank credit card chip business card luxury', pressed: 'letterpress emboss paper business card stationery', foilcard: 'trading card game collectible holographic rare gaming', clearcard: 'transparent plastic business card see-through',

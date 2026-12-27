@@ -171,3 +171,28 @@ export const openLink = (k: Keys, id: string, count: boolean) => rpc<string | nu
 
 /** Sent again with the same id, it replaces what was there. */
 export const saveRequest = (k: Keys, id: string, ref: string, data: object) => rpc(k, 'save_request', { p_id: id, p_ref: ref, p_data: data }, 'site')
+
+/* ---- the contact list ---- */
+
+/** The id is a key: whoever has it can confirm or delete the entry, so it only ever goes to the address itself. */
+export const saveContact = (k: Keys, email: string, data: object, source: string, agreedTo: string) => rpc<string>(k, 'save_contact', { p_email: email, p_data: data, p_source: source, p_agreed_to: agreedTo }, 'site')
+/** False when there is no such entry any more. */
+export const confirmContact = async (k: Keys, id: string) => (await rpc<boolean>(k, 'confirm_contact', { p_id: id }, 'site')) === true
+export const leaveContacts = (k: Keys, id: string) => rpc(k, 'leave_contacts', { p_id: id }, 'site')
+export const tidyContacts = (k: Keys) => rpc(k, 'tidy_contacts', {}, 'site')
+
+/* ---- personal pages ---- */
+
+export interface PageRow { name: string; data: Record<string, unknown>; find: boolean }
+export interface MyPageRow extends PageRow { live: boolean; blocked: boolean }
+export const myPage = (k: Keys, token: string) => rpc<MyPageRow | null>(k, 'my_page', {}, { token })
+export async function savePage(k: Keys, token: string, name: string, data: object, find: boolean): Promise<string> {
+  try { return await rpc<string>(k, 'save_page', { p_name: name, p_data: data, p_find: find }, { token }) } catch (e) {
+    if (e instanceof Refused && e.code === '23505') return 'taken'
+    throw e
+  }
+}
+export const closePage = (k: Keys, token: string) => rpc(k, 'close_page', {}, { token })
+export const pageNameFree = async (k: Keys, token: string, name: string) => (await rpc<boolean>(k, 'page_name_free', { p_name: name }, { token })) === true
+/** The page at this address, if its owner has it switched on. `name` is its address today, which may be a newer one. */
+export const openPage = (k: Keys, name: string) => rpc<PageRow | null>(k, 'open_page', { p_name: name }, 'site')

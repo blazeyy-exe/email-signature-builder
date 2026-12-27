@@ -1,5 +1,6 @@
 /** Takes a request for a custom signature: saves it, tells the owner, and confirms it to whoever asked. */
 import { keys, saveRequest, takeTurn } from '@/lib/account/supabase'
+import { join } from '@/lib/contacts/join'
 import { post, tellCustomer, tellOwner } from '@/lib/custom/mail'
 import { checkRequest } from '@/lib/custom/request'
 import { allow } from '@/lib/images/limit'
@@ -33,5 +34,7 @@ export async function POST(req: Request) {
   ])
   if (!saved && !told) return no(502, FAILED)
   const confirmed = await tellCustomer(p, ref, r).then(() => true, failed(`${ref} not confirmed`))
+  // The list is a separate yes. If it fails, the request itself is still in.
+  if (body.list === true) await join(k, p, r.email, { name: r.name, role: r.role, company: r.company, website: r.website }, 'custom').catch(failed(`${ref} not added to the list`))
   return say(200, { ref, confirmed })
 }

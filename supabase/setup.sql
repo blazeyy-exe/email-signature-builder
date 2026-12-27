@@ -158,3 +158,147 @@ begin
 end $$;
 revoke all on function public.save_request(uuid, text, jsonb) from public, anon, authenticated;
 grant execute on function public.save_request(uuid, text, jsonb) to service_role;
+
+-- The contact list: people who agreed to be written to, with the details in
+-- their signature. To read it, open Table Editor, choose the schema "private"
+-- and the table "contacts". Write only to people with a `confirmed` time: they
+-- showed that the address is theirs. `agreed_to` holds the words they said yes
+-- to. Never put a photo in here: people are told that it is not kept.
+create table if not exists private.contacts (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique check (char_length(email) between 6 and 254 and email = pg_catalog.lower(email)),
+  name text not null default '', role text not null default '', company text not null default '',
+  phone text not null default '', website text not null default '', address text not null default '',
+  work text not null default '', design text not null default '',
+  details jsonb not null default '{}' check (jsonb_typeof(details) = 'object'),
+  source text not null check (source in ('studio', 'custom')),
+  agreed_to text not null, agreed timestamptz not null default now(),
+  confirmed timestamptz,
+  -- New details for someone who is already here, until they confirm again.
+  waiting jsonb,
+  made timestamptz not null default now(), changed timestamptz not null default now()
+);
+create index if not exists contacts_made on private.contacts (made desc);
+alter table private.contacts enable row level security;
+revoke all on private.contacts from public, anon, authenticated;
+
+-- Adds someone, or fills in what is new about them. Someone who confirmed
+-- before is not changed by a form that anyone could fill in with their
+-- address: the new details wait until they confirm again.
+create or replace function public.save_contact(p_email text, p_data jsonb, p_source text, p_agreed_to text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  if pg_catalog.octet_length(p_data::text) > 20000 then
+    raise exception 'too large' using errcode = 'PT413';
+  end if;
+  insert into private.contacts as c (email, name, role, company, phone, website, address, work, design, details, source, agreed_to)
+  values (p_email, coalesce(p_data->>'name', ''), coalesce(p_data->>'role', ''), coalesce(p_data->>'company', ''), coalesce(p_data->>'phone', ''),
+    coalesce(p_data->>'website', ''), coalesce(p_data->>'address', ''), coalesce(p_data->>'work', ''), coalesce(p_data->>'design', ''),
+    coalesce(p_data->'details', '{}'::jsonb), p_source, p_agreed_to)
+  on conflict (email) do update set waiting = p_data || pg_catalog.jsonb_build_object('agreed_to', p_agreed_to, 'agreed', pg_catalog.now())
+  returning c.id into v_id;
+  return v_id;
+end $$;
+
+-- What the link in the email does. The id is only ever sent to the address itself.
+create or replace function public.confirm_contact(p_id uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  update private.contacts c set
+    name = coalesce(nullif(c.waiting->>'name', ''), c.name), role = coalesce(nullif(c.waiting->>'role', ''), c.role),
+    company = coalesce(nullif(c.waiting->>'company', ''), c.company), phone = coalesce(nullif(c.waiting->>'phone', ''), c.phone),
+    website = coalesce(nullif(c.waiting->>'website', ''), c.website), address = coalesce(nullif(c.waiting->>'address', ''), c.address),
+    work = coalesce(nullif(c.waiting->>'work', ''), c.work), design = coalesce(nullif(c.waiting->>'design', ''), c.design),
+    details = c.details || coalesce(c.waiting->'details', '{}'::jsonb),
+    agreed_to = coalesce(c.waiting->>'agreed_to', c.agreed_to), agreed = coalesce((c.waiting->>'agreed')::timestamptz, c.agreed),
+    waiting = null, confirmed = coalesce(c.confirmed, pg_catalog.now()), changed = pg_catalog.now()
+  where c.id = p_id;
+  return found;
+end $$;
+-- Leaving deletes everything held about the person.
+create or replace function public.leave_contacts(p_id uuid) returns void
+language sql security definer set search_path = '' as $$ delete from private.contacts where id = p_id $$;
+-- What nobody confirmed within 30 days is dropped. Called when someone joins.
+create or replace function public.tidy_contacts() returns void
+language sql security definer set search_path = '' as $$
+  delete from private.contacts where confirmed is null and made < pg_catalog.now() - interval '30 days';
+  update private.contacts set waiting = null where (waiting->>'agreed')::timestamptz < pg_catalog.now() - interval '30 days';
+$$;
+revoke all on function public.save_contact(text, jsonb, text, text), public.confirm_contact(uuid), public.leave_contacts(uuid), public.tidy_contacts() from public, anon, authenticated;
+grant execute on function public.save_contact(text, jsonb, text, text), public.confirm_contact(uuid), public.leave_contacts(uuid), public.tidy_contacts() to service_role;
+
+-- Personal pages: a signature shown at the site's own address, such as
+-- /maya. A page is only there while its owner has it switched on. To take one
+-- down yourself, open Table Editor, schema "private", table "pages", and tick
+-- `blocked`: its owner cannot bring it back.
+create table if not exists private.pages (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  data jsonb not null check (jsonb_typeof(data) = 'object'),
+  live boolean not null default true,
+  -- Whether search engines may list it.
+  find boolean not null default false,
+  blocked boolean not null default false,
+  made timestamptz not null default now(), changed timestamptz not null default now()
+);
+-- Someone who changes their address keeps the old ones, so a QR code that was
+-- already printed still leads to them and never to somebody else.
+create table if not exists private.page_names (
+  name text primary key check (name ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(name) between 3 and 30),
+  user_id uuid not null references private.pages (user_id) on delete cascade,
+  main boolean not null default true,
+  made timestamptz not null default now()
+);
+create index if not exists page_names_user on private.page_names (user_id);
+alter table private.pages enable row level security;
+alter table private.page_names enable row level security;
+revoke all on private.pages, private.page_names from public, anon, authenticated;
+
+-- Puts one's own page up, or changes it. Says 'saved', 'taken', 'many' or 'blocked'.
+create or replace function public.save_page(p_name text, p_data jsonb, p_find boolean) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_user uuid := auth.uid(); v_owner uuid;
+begin
+  if v_user is null then raise exception 'no user' using errcode = '42501'; end if;
+  if pg_catalog.octet_length(p_data::text) > 60000 then raise exception 'too large' using errcode = 'PT413'; end if;
+  -- One change at a time for each person.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user::text, 0));
+  if exists (select 1 from private.pages p where p.user_id = v_user and p.blocked) then return 'blocked'; end if;
+  select n.user_id into v_owner from private.page_names n where n.name = p_name;
+  if v_owner is not null and v_owner <> v_user then return 'taken'; end if;
+  if v_owner is null and (select pg_catalog.count(*) from private.page_names n where n.user_id = v_user) >= 3 then return 'many'; end if;
+  insert into private.pages as p (user_id, data, find) values (v_user, p_data, p_find)
+  on conflict (user_id) do update set data = excluded.data, find = excluded.find, live = true, changed = pg_catalog.now();
+  if v_owner is null then
+    insert into private.page_names (name, user_id) values (p_name, v_user) on conflict (name) do nothing;
+    -- Somebody else took it this very moment: undo everything above.
+    if not found then raise exception 'taken' using errcode = '23505'; end if;
+  end if;
+  update private.page_names set main = (name = p_name) where user_id = v_user;
+  return 'saved';
+end $$;
+create or replace function public.my_page() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select pg_catalog.jsonb_build_object('name', n.name, 'data', p.data, 'find', p.find, 'live', p.live, 'blocked', p.blocked)
+  from private.pages p join private.page_names n on n.user_id = p.user_id and n.main where p.user_id = auth.uid()
+$$;
+-- Takes one's own page down and forgets what it said. The address stays theirs.
+create or replace function public.close_page() returns void
+language sql security definer set search_path = '' as $$
+  update private.pages set live = false, data = '{}'::jsonb, changed = pg_catalog.now() where user_id = auth.uid()
+$$;
+create or replace function public.page_name_free(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from private.page_names n where n.name = p_name and n.user_id is distinct from auth.uid())
+$$;
+-- What a page shows, and its address today. Only the site's server may use it.
+create or replace function public.open_page(p_name text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select pg_catalog.jsonb_build_object('name', m.name, 'data', p.data, 'find', p.find)
+  from private.page_names n join private.pages p on p.user_id = n.user_id
+    join private.page_names m on m.user_id = n.user_id and m.main
+  where n.name = p_name and p.live and not p.blocked
+$$;
+revoke all on function public.save_page(text, jsonb, boolean), public.my_page(), public.close_page(), public.page_name_free(text), public.open_page(text) from public, anon, authenticated;
+grant execute on function public.save_page(text, jsonb, boolean), public.my_page(), public.close_page(), public.page_name_free(text) to authenticated;
+grant execute on function public.open_page(text) to service_role;

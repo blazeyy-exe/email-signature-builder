@@ -31,7 +31,7 @@ for (let n = 0; n < jobs.length; n += 4) await Promise.all(jobs.slice(n, n + 4).
   if (!only.length && existsSync(`${file}.gif`) && existsSync(`${file}-n.gif`) && existsSync(note) && readFileSync(note, 'utf8') === print) return
   for (const neutral of [false, true]) {
     // Small pictures are drawn at twice their size, for sharp screens.
-    const { gif, still } = await drawScene({ scene, w, h, colors, neutral, scale: w <= 240 || ((t.group === 'Creative' || t.group === 'World' || t.group === 'Premium' || t.group === 'Industry') && w <= 300) ? 2 : w > 500 ? 1.1 : 1.3 })
+    const { gif, still } = await drawScene({ scene, w, h, colors, neutral, scale: w <= 240 || ((t.group === 'Creative' || t.group === 'World' || t.group === 'Premium' || t.group === 'Industry' || t.group === 'Landing') && w <= 300) ? 2 : w > 500 ? 1.1 : 1.3 })
     writeFileSync(`${file}${neutral ? '-n' : ''}.gif`, gif); writeFileSync(`${file}${neutral ? '-n' : ''}.png`, still)
     bytes += gif.length + still.length
     if (gif.length > 200_000) heavy.push(`${t.id}${neutral ? '-n' : ''} ${scene} ${Math.round(gif.length / 1000)} KB`)

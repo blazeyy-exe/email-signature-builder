@@ -60,6 +60,7 @@ function DeleteAccount({ account, onClose, notify }: { account: Account; onClose
     <Dialog title="Delete your account?" about="This cannot be undone." onClose={onClose}>
       <ul className="account-gone">
         <li>Your signatures are removed from your account. The ones open in this browser stay here.</li>
+        <li>Your personal page is taken down, if you have one, and its QR code stops working.</li>
         <li>Every photo, logo and banner you uploaded is deleted, so they also <b>disappear from emails you have already sent</b>.</li>
       </ul>
       <form onSubmit={e => { e.preventDefault(); void go() }}>

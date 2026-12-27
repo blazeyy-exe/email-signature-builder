@@ -1,6 +1,7 @@
 /** Asks this site's server about the account. The browser never sees a login key. */
-import type { Item, ItemKind, LinkCount, User } from './supabase'
-export type { Item, ItemKind, LinkCount, User }
+import type { PageData } from '@/lib/pages/page'
+import type { Item, ItemKind, LinkCount, MyPageRow, User } from './supabase'
+export type { Item, ItemKind, LinkCount, MyPageRow, User }
 
 export class AccountError extends Error {
   /** 0 = no connection. */
@@ -24,3 +25,7 @@ export const listLinks = () => ask<{ links: LinkCount[] }>('/links').then(a => a
 export const addLink = (url: string) => ask<{ id: string }>('/links', 'POST', { url }).then(a => a.id)
 export const changeLink = (id: string, url: string) => ask('/links', 'PUT', { id, url })
 export const erase = (kind: ItemKind, id: string, rev: number) => ask('/items', 'DELETE', { kind, id, rev })
+export const myPage = () => ask<{ page: MyPageRow | null }>('/page').then(a => a.page)
+export const nameFree = (name: string) => ask<{ free: boolean; problem?: string }>(`/page?name=${encodeURIComponent(name)}`)
+export const savePage = (name: string, data: PageData, find: boolean) => ask<{ page: MyPageRow }>('/page', 'PUT', { name, data, find }).then(a => a.page)
+export const closePage = () => ask('/page', 'DELETE')

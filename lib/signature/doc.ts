@@ -255,9 +255,10 @@ export function runChecks(doc: SignatureDoc, html: string, minWidth: number | nu
   ]
 }
 
-const vesc = (v: string) => v.trim().replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1')
+const vesc = (v: string) => v.trim().replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1')
 
-export function vcard(doc: SignatureDoc) {
+/** `more` are lines to add before the end. */
+export function vcard(doc: SignatureDoc, more: string[] = []) {
   const i = sectionOf(doc, 'identity')!.content
   const parts = (i.name.trim() || doc.nameIn?.name.trim() || '').split(/\s+/)
   const family = parts.length > 1 ? parts.pop()! : ''
@@ -269,6 +270,6 @@ export function vcard(doc: SignatureDoc) {
   }
   return ['BEGIN:VCARD', 'VERSION:3.0', `N:${vesc(family)};${vesc(parts.join(' '))};;;`, `FN:${vesc(i.name.trim() || doc.nameIn?.name || '')}`,
     i.organization.trim() && `ORG:${vesc(i.organization)}`, i.title.trim() && `TITLE:${vesc(i.title)}`,
-    ...items.map(c => line[c.kind](c.value)), 'END:VCARD'].filter(Boolean).join('\r\n')
+    ...items.map(c => line[c.kind](c.value)), ...more, 'END:VCARD'].filter(Boolean).join('\r\n')
 }
 

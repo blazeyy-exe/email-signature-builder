@@ -194,7 +194,9 @@ select.blank option { font: 16px var(--font-sans); color: var(--ink); }
 .letter-signed.empty strong { color: #c9d1e8; }
 .letter-end .button { flex: none; height: 64px; padding: 0 30px; border-radius: 18px; font-size: 18px; }
 .letter .letter-small { margin: 22px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-.letter-small a, .letter-closed a, .made-work a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+.letter .letter-list { display: flex; gap: 12px; align-items: flex-start; margin: 26px 0 0; color: var(--muted); font: 400 14px/1.5 var(--font-sans, inherit); cursor: pointer; }
+.letter-list input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
+.letter-list a, .letter-small a, .letter-closed a, .made-work a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
 .letter .letter-error { margin: 14px 0 0; color: var(--danger-ink); font-size: 16px; font-weight: 600; line-height: 1.5; }
 .letter-error:empty { display: none; }
 .letter .letter-closed { margin: 0 0 30px; padding: 12px 18px; border-radius: 12px; background: #dfe7ff; font-size: 15px; line-height: 1.5; }

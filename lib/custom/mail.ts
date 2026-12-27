@@ -1,11 +1,11 @@
-/** The two emails a request sends: one to the owner, one to whoever asked. Sent through Resend. */
+/** The emails a request sends, one to the owner and one to whoever asked, and the one that confirms a place on the contact list. Sent through Resend. */
 import 'server-only'
 import { createHash } from 'node:crypto'
 import { tidyEmail } from '@/lib/account/email'
 import { SITE_NAME } from '@/lib/site'
 import { packageOf, priceOf, ROUNDS, type CustomRequest } from './request'
 
-interface Post { key: string; from: string; owner: string }
+export interface Post { key: string; from: string; owner: string }
 export function post(): Post | null {
   const key = process.env.RESEND_API_KEY?.trim(), from = process.env.MAIL_FROM?.trim(), owner = tidyEmail(process.env.CONTACT_EMAIL)
   return key && from?.includes('@') && owner ? { key, from, owner } : null
@@ -72,4 +72,21 @@ If you did not ask for this, someone may have filled in your address by mistake.
 
 ${SITE_NAME}`
   return send(p, { to: r.email, replyTo: p.owner, subject: `Your signature request (${ref})`, text })
+}
+
+/** Holds nothing that was typed in either, for the same reason. */
+export function askToConfirm(p: Post, email: string, link: string) {
+  const text = `Hello,
+
+Someone, hopefully you, asked us to keep this address on the ${SITE_NAME} list, for new designs, tips and offers.
+
+To say yes, open this page and press the button:
+${link}
+
+On the same page you can leave the list and have your details deleted, now or later. Keep this email if you want to do that some day.
+
+If you did not ask for this, do nothing. We will not write again, and what was filled in is deleted.
+
+${SITE_NAME}`
+  return send(p, { to: email, replyTo: p.owner, subject: `Is this your address? Confirm your place on the list`, text })
 }

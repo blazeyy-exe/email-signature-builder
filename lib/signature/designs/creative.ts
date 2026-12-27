@@ -257,7 +257,7 @@ const CARDS: TemplateManifest[] = [
     const h = hues(p)
     return p.card({ bg: WHITE, border: EDGE, radius: 18 }, [], () => ink(p, WHITE, h.d, () => p.full(band(p, { radius: '17px 17px 0 0' }) + p.row(
       col(p, 290, { pad: '8px 0 18px 22px' }, () => p.columns([face(p, 78, '50%', `border:4px solid ${h.b};`), p.stack(words(p, snug(p, 1.25, 180), `color:${tone(p, WHITE, own(p, '#1479c9', h.a))};`, `color:${tone(p, WHITE, h.a)};`, { css: 'font-weight:bold;' }) + p.say(post(p), 12, own(p, '#5a6280', p.c.ink), '', 2) + p.row(brand(p, h.d, 12), 5))], 14, 'middle')) +
-      col(p, 186, { pad: '8px 0 18px 14px' }, () => p.stack(p.row(listed(p, i => p.sign(i.kind, 14, '#3a5bff'), { size: 12, gap: 3, color: own(p, '#3b4466', p.c.ink) })) + rest(p))) +
+      col(p, 186, { pad: '8px 0 18px 14px' }, () => p.stack(p.row(listed(p, i => p.sign(i.kind, 14, '#3a5bff'), { size: 12, gap: 3, color: own(p, '#3b4466', p.c.ink) })) + p.quote())) +
       col(p, 118, { pad: '8px 0 18px 0', align: 'center' }, () => p.stack(p.row(press(p, WHITE, tone(p, WHITE, h.a), { border: `1px solid ${h.a}`, pad: '5px 12px', size: 11 }), 0, '', ' align="center"') + p.row(tiles(p, { size: 22, bg: h.a, color: on(p, h.a), radius: 11, gap: 6 }), 9, '', ' align="center"')))))))
   }),
 

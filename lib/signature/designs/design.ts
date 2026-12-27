@@ -51,6 +51,6 @@ export function design(group: Group, name: string, description: string, colors: 
     id, name, description, group, supports: ALL,
     photo: o.photo ?? 'optional', logo: o.logo ?? 'optional', linkStyle: o.links ?? (o.shape && o.shape !== 'circle' ? 'tiles' : 'round'), photoShape: o.shape,
     colors: { ink, accent, link, second, third }, fonts: { title: FACES[title], text: FACES[text] }, settings, draw,
-    ...(o.art ? { art: readArt(id, o.art, [ink, accent, link, second, third], group === 'Industry' || group === 'Premium' || group === 'World' || group === 'Creative' || group === 'Showcase' || group === 'Corporate' ? 600 : 480) } : {}), ...(o.stage ? { stage: readStage(o.stage) } : {}),
+    ...(o.art ? { art: readArt(id, o.art, [ink, accent, link, second, third], group === 'Landing' || group === 'Industry' || group === 'Premium' || group === 'World' || group === 'Creative' || group === 'Showcase' || group === 'Corporate' ? 600 : 480) } : {}), ...(o.stage ? { stage: readStage(o.stage) } : {}),
   }
 }
